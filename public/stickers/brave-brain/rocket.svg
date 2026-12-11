@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Rocket sticker">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#e0f2fe"/>
+      <stop offset="1" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#ef4444"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(18 80 80)">
+    <path d="M80 18c20 14 30 34 30 56v22H50V74c0-22 10-42 30-56z" fill="url(#sky)" stroke="#0369a1" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="80" cy="66" r="15" fill="#f8fafc" stroke="#0369a1" stroke-width="5"/>
+    <circle cx="80" cy="66" r="7" fill="#38bdf8"/>
+    <path d="M50 82L34 104v18l16-14zM110 82l16 22v18l-16-14z" fill="#0ea5e9" stroke="#0369a1" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M68 96h24l-6 22-6-10-6 10z" fill="url(#flame)" stroke="#b91c1c" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <path d="M28 38l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fbbf24"/>
+  <circle cx="132" cy="44" r="5" fill="#34d399"/>
+</svg>

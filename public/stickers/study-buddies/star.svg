@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Star sticker">
+  <defs>
+    <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#fef08a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <path d="M80 20l17 34 38 5-28 26 7 38-34-19-34 19 7-38-28-26 38-5z" fill="url(#gold)" stroke="#b45309" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="70" cy="78" r="4" fill="#78350f"/>
+  <circle cx="90" cy="78" r="4" fill="#78350f"/>
+  <path d="M70 92c6 6 14 6 20 0" fill="none" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+  <path d="M130 22l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#34d399"/>
+</svg>

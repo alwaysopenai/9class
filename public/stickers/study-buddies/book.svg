@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Open book sticker">
+  <defs>
+    <linearGradient id="pg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#ecfdf5"/>
+      <stop offset="1" stop-color="#a7f3d0"/>
+    </linearGradient>
+  </defs>
+  <path d="M28 40c18-8 34-6 52 2v78c-18-8-34-10-52-2z" fill="url(#pg)" stroke="#047857" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M132 40c-18-8-34-6-52 2v78c18-8 34-10 52-2z" fill="#d1fae5" stroke="#047857" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M80 42v78" stroke="#047857" stroke-width="5" stroke-linecap="round"/>
+  <path d="M43 62c8-2 15-1 23 3M43 78c8-2 15-1 23 3M117 62c-8-2-15-1-23 3M117 78c-8-2-15-1-23 3" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+  <path d="M112 26l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fbbf24"/>
+</svg>

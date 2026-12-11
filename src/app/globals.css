@@ -1,0 +1,325 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-stone-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html[lang="ur"] body {
+  font-family:
+    "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", Inter, serif;
+}
+
+::selection {
+  @apply bg-emerald-200 text-emerald-950 dark:bg-emerald-800 dark:text-white;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-stone-200/80 bg-white shadow-soft dark:border-slate-800 dark:bg-slate-900;
+  }
+
+  .card-muted {
+    @apply rounded-2xl border border-stone-200/70 bg-stone-50/70 dark:border-slate-800 dark:bg-slate-900/50;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 dark:focus-visible:ring-offset-slate-950;
+  }
+
+  .btn-primary {
+    @apply btn bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800;
+  }
+
+  .btn-secondary {
+    @apply btn border border-stone-300 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-700 dark:hover:text-emerald-300;
+  }
+
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-stone-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white;
+  }
+
+  .btn-danger {
+    @apply btn border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .menu-item {
+    @apply flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs font-medium text-slate-600 transition hover:bg-stone-100 dark:text-slate-300 dark:hover:bg-slate-800;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-500;
+  }
+
+  .textarea {
+    @apply input min-h-28 resize-y leading-7;
+  }
+
+  .select {
+    @apply input appearance-none bg-[length:16px] bg-[right_0.85rem_center] bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  }
+
+  [dir="rtl"] .select {
+    background-position: left 0.85rem center;
+    @apply pl-9 pr-3.5;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  .badge-neutral {
+    @apply badge bg-stone-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300;
+  }
+
+  .badge-emerald {
+    @apply badge bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300;
+  }
+
+  .badge-amber {
+    @apply badge bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300;
+  }
+
+  .badge-rose {
+    @apply badge bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300;
+  }
+
+  .tab {
+    @apply inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-stone-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white;
+  }
+
+  .tab-active {
+    @apply bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300;
+  }
+
+  .stat-card {
+    @apply card p-5;
+  }
+
+  .stat-value {
+    @apply text-2xl font-semibold tracking-tight text-slate-900 dark:text-white;
+  }
+
+  .stat-label {
+    @apply mt-1 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400;
+  }
+
+  .section-title {
+    @apply text-lg font-semibold tracking-tight text-slate-900 dark:text-white;
+  }
+
+  .section-subtitle {
+    @apply mt-1 text-sm text-slate-500 dark:text-slate-400;
+  }
+
+  .divider {
+    @apply border-t border-stone-200 dark:border-slate-800;
+  }
+
+  .prose-study {
+    @apply text-[15px] leading-8 text-slate-700 dark:text-slate-300;
+  }
+
+  .prose-study h1 {
+    @apply mb-3 mt-7 text-xl font-semibold text-slate-900 dark:text-white;
+  }
+
+  .prose-study h2 {
+    @apply mb-2.5 mt-6 text-lg font-semibold text-slate-900 dark:text-white;
+  }
+
+  .prose-study h3 {
+    @apply mb-2 mt-5 text-base font-semibold text-slate-900 dark:text-white;
+  }
+
+  .prose-study p {
+    @apply my-3;
+  }
+
+  .prose-study ul {
+    @apply my-3 list-disc space-y-1.5 pl-5;
+  }
+
+  .prose-study ol {
+    @apply my-3 list-decimal space-y-1.5 pl-5;
+  }
+
+  .prose-study [dir="rtl"] ul,
+  [dir="rtl"] .prose-study ul {
+    @apply pl-0 pr-5;
+  }
+
+  .prose-study strong {
+    @apply font-semibold text-slate-900 dark:text-white;
+  }
+
+  .prose-study blockquote {
+    @apply my-4 border-l-4 border-emerald-300 pl-4 italic text-slate-600 dark:border-emerald-700 dark:text-slate-300;
+  }
+
+  .prose-study code {
+    @apply rounded bg-stone-100 px-1.5 py-0.5 text-[0.9em] text-emerald-800 dark:bg-slate-800 dark:text-emerald-300;
+  }
+
+  .prose-study pre {
+    @apply my-4 overflow-x-auto rounded-xl bg-slate-900 p-4 text-sm text-slate-100 dark:bg-slate-950;
+  }
+
+  .prose-study pre code {
+    @apply bg-transparent p-0 text-inherit;
+  }
+
+  .prose-study table {
+    @apply my-4 w-full border-collapse text-sm;
+  }
+
+  .prose-study th,
+  .prose-study td {
+    @apply border border-stone-200 px-3 py-2 text-left dark:border-slate-700;
+  }
+
+  .prose-study th {
+    @apply bg-stone-50 font-semibold dark:bg-slate-800;
+  }
+
+  .prose-study a {
+    @apply text-emerald-700 underline decoration-emerald-300 underline-offset-2 dark:text-emerald-300;
+  }
+
+  .chapter-text {
+    @apply whitespace-pre-wrap text-[15px] leading-8 text-slate-700 dark:text-slate-300;
+  }
+
+  .arabic {
+    font-family: "Noto Naskh Arabic", "Amiri Quran", "Traditional Arabic", serif;
+    direction: rtl;
+    text-align: right;
+    line-height: 2.3;
+  }
+
+  .urdu-text {
+    font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+    direction: rtl;
+    text-align: right;
+    line-height: 2.5;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-stone-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white;
+  }
+
+  .nav-link-active {
+    @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-stone-200 dark:bg-slate-800;
+  }
+
+  .notice {
+    @apply rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200;
+  }
+
+  .notice-info {
+    @apply rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200;
+  }
+
+  .notice-danger {
+    @apply rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200;
+  }
+
+  .link {
+    @apply font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300;
+  }
+}
+
+@layer utilities {
+  .hero-grid {
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(16, 185, 129, 0.14), transparent 35%),
+      radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.1), transparent 30%),
+      linear-gradient(to right, rgba(120, 113, 108, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(120, 113, 108, 0.06) 1px, transparent 1px);
+    background-size: auto, auto, 40px 40px, 40px 40px;
+  }
+
+  .dark .hero-grid {
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(16, 185, 129, 0.16), transparent 35%),
+      radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.12), transparent 30%),
+      linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  }
+
+  .animate-fade-up {
+    animation: fade-up 0.5s ease-out both;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.35s ease-out both;
+  }
+
+  .flip-rtl {
+    @apply rtl:-scale-x-100;
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* A subtle scrollbar without changing layout */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(168 162 158 / 0.55) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgb(168 162 158 / 0.5);
+  border-radius: 999px;
+}

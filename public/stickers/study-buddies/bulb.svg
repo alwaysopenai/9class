@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Light bulb sticker">
+  <defs>
+    <radialGradient id="glow" cx=".5" cy=".42" r=".6">
+      <stop offset="0" stop-color="#fef9c3"/>
+      <stop offset="1" stop-color="#facc15"/>
+    </radialGradient>
+  </defs>
+  <circle cx="80" cy="68" r="38" fill="url(#glow)" stroke="#a16207" stroke-width="5"/>
+  <path d="M66 106h28v12c0 6-5 10-11 10h-6c-6 0-11-4-11-10z" fill="#cbd5e1" stroke="#475569" stroke-width="5"/>
+  <path d="M68 122h24M70 132h20" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+  <path d="M73 70l7 8 9-14" fill="none" stroke="#92400e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M126 32l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM28 92l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fbbf24"/>
+</svg>

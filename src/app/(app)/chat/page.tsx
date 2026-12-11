@@ -1,0 +1,105 @@
+import { redirect } from "next/navigation";
+import { ChatTabs } from "@/components/chat-tabs";
+import { getSessionContext } from "@/lib/auth";
+import { isGeminiConfigured, isTenorConfigured } from "@/lib/supabase/env";
+import type {
+  ChapterOption,
+  ChatMessage,
+  ChatProfile,
+  GeminiChat,
+  MuseReply,
+  MuseRequest,
+} from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+const MISSING_SCHEMA_CODES = new Set(["PGRST202", "PGRST205", "42P01", "42883"]);
+
+function isMissingChatSchema(
+  error: { code?: string; message?: string } | null,
+): boolean {
+  if (!error) return false;
+  if (MISSING_SCHEMA_CODES.has(error.code ?? "")) return true;
+  const message = (error.message ?? "").toLowerCase();
+  return (
+    message.includes("could not find the table") ||
+    message.includes("could not find the function") ||
+    message.includes("does not exist")
+  );
+}
+
+export default async function ChatPage() {
+  const context = await getSessionContext();
+  if (!context) redirect("/login");
+  const { supabase, user, profile } = context;
+
+  const [
+    messagesResult,
+    requestsResult,
+    directoryResult,
+    geminiChatsResult,
+    chaptersResult,
+  ] = await Promise.all([
+    supabase
+      .from("chat_messages")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(200),
+    supabase
+      .from("muse_requests")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(200),
+    supabase.rpc("list_chat_profiles"),
+    supabase
+      .from("gemini_chats")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("updated_at", { ascending: false })
+      .limit(60),
+    supabase
+      .from("chapters")
+      .select("id, title, subject_slug, chapter_no")
+      .eq("status", "loaded")
+      .order("subject_slug", { ascending: true })
+      .order("chapter_no", { ascending: true }),
+  ]);
+
+  const initialMessages = (messagesResult.data ?? []) as ChatMessage[];
+  const initialRequests = (requestsResult.data ?? []) as MuseRequest[];
+  const requestIds = initialRequests.map((request) => request.id);
+
+  let initialReplies: MuseReply[] = [];
+  if (requestIds.length > 0) {
+    const { data } = await supabase
+      .from("muse_replies")
+      .select("*")
+      .in("request_id", requestIds)
+      .order("created_at", { ascending: true });
+    initialReplies = (data ?? []) as MuseReply[];
+  }
+
+  const initialDirectory = (directoryResult.data ?? []) as ChatProfile[];
+  const initialGeminiChats = (geminiChatsResult.data ?? []) as GeminiChat[];
+  const chapters = (chaptersResult.data ?? []) as ChapterOption[];
+
+  return (
+    <ChatTabs
+      userId={user.id}
+      displayName={profile.display_name}
+      englishLevel={profile.english_level}
+      initialDirectory={initialDirectory}
+      friendsReady={!isMissingChatSchema(directoryResult.error)}
+      tenorConfigured={isTenorConfigured()}
+      initialGeminiChats={initialGeminiChats}
+      geminiReady={!isMissingChatSchema(geminiChatsResult.error)}
+      geminiConfigured={isGeminiConfigured()}
+      chapters={chapters}
+      initialMessages={initialMessages}
+      initialRequests={initialRequests}
+      initialReplies={initialReplies}
+    />
+  );
+}
