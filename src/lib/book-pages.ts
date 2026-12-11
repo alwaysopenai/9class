@@ -37,6 +37,21 @@ export function getPhysicsPdfPageUrl(pdfPage: number): string {
   return `${PHYSICS_PDF_URL}#page=${pdfPage}`;
 }
 
+/**
+ * Per-page pictures in Supabase Storage (bucket "books", folder "physics").
+ * One small JPEG per PDF page, so opening a page downloads ~250 KB instead
+ * of the whole 38 MB PDF. Named by PDF page number, 4 digits
+ * (page-0001.jpg ... page-0200.jpg). Physics offset is 0, so the printed
+ * number equals the PDF page number.
+ */
+export const PHYSICS_PAGE_IMAGES_BASE =
+  "https://qsdnfozaktqgmbtamwxl.supabase.co/storage/v1/object/public/books/physics";
+
+/** Direct link to one page picture for a PDF page number. */
+export function getPhysicsPageImageUrl(pdfPage: number): string {
+  return `${PHYSICS_PAGE_IMAGES_BASE}/page-${String(pdfPage).padStart(4, "0")}.jpg`;
+}
+
 export function getPhysicsPage(printed: number): BookPage | null {
   return PHYSICS_BY_PRINTED.get(printed) ?? null;
 }

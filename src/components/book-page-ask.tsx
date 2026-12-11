@@ -3,13 +3,19 @@
 import Link from "next/link";
 import { BookOpen, Loader2, Search, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { PHYSICS_PDF_URL, getPhysicsPdfPageUrl } from "@/lib/book-pages";
+import {
+  PHYSICS_PDF_URL,
+  getPhysicsPageImageUrl,
+  getPhysicsPdfPageUrl,
+} from "@/lib/book-pages";
 
 /**
  * "Ask AI by page" for the Physics book (v1, English UI).
  * The student types the printed page number from their book, sees that
  * page's text, and opens the Gemini chat with the page attached.
  * The AI reads the page TEXT, never a PDF file.
+ * The page picture is one small JPEG (~250 KB) per page, so opening a page
+ * is instant; if the picture is missing, the PDF viewer is the fallback.
  */
 export function BookPageAsk({
   minPage,
@@ -29,17 +35,30 @@ export function BookPageAsk({
   const [pdfState, setPdfState] = useState<"loading" | "ready" | "failed">(
     "loading",
   );
+  // The page picture is the fast path: one small JPEG (~250 KB) instead of
+  // the whole 38 MB PDF. If it fails (e.g. the pictures are not uploaded
+  // yet), the PDF viewer below is the fallback for that page.
+  const [imgState, setImgState] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
+
+  // A new page resets both viewers.
+  useEffect(() => {
+    if (!page) return;
+    setImgState("loading");
+    setPdfState("loading");
+  }, [page]);
 
   // If the PDF viewer never reports back (some browsers do not fire an
   // error for a failed iframe load), fall back to the direct link after 30s.
+  // Only runs while the PDF fallback is actually shown.
   useEffect(() => {
-    if (!page) return;
-    setPdfState("loading");
+    if (!page || imgState !== "failed") return;
     const timer = window.setTimeout(() => {
       setPdfState((current) => (current === "loading" ? "failed" : current));
     }, 30000);
     return () => window.clearTimeout(timer);
-  }, [page]);
+  }, [page, imgState]);
 
   async function showPage() {
     const printed = Number(value.trim());
@@ -159,48 +178,67 @@ export function BookPageAsk({
             </Link>
           </div>
           <div className="mt-3">
-            {pdfState === "failed" ? (
-              <p className="notice-danger flex items-start gap-2 rounded-xl p-4 text-sm">
-                The book page did not load.{" "}
-                <a
-                  href={getPhysicsPdfPageUrl(page.pdf)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium underline"
-                >
-                  Open the PDF page directly
-                </a>
-                .
-              </p>
+            {imgState === "failed" ? (
+              pdfState === "failed" ? (
+                <p className="notice-danger flex items-start gap-2 rounded-xl p-4 text-sm">
+                  The book page did not load.{" "}
+                  <a
+                    href={getPhysicsPdfPageUrl(page.pdf)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium underline"
+                  >
+                    Open the PDF page directly
+                  </a>
+                  .
+                </p>
+              ) : (
+                <>
+                  {pdfState === "loading" ? (
+                    <p className="mb-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Loading the book page…
+                    </p>
+                  ) : null}
+                  <iframe
+                    key={page.pdf}
+                    src={getPhysicsPdfPageUrl(page.pdf)}
+                    title={`Physics book, page ${page.printed}`}
+                    className="h-[70vh] min-h-[480px] w-full rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                    onLoad={() => setPdfState("ready")}
+                    onError={() => setPdfState("failed")}
+                  />
+                </>
+              )
             ) : (
               <>
-                {pdfState === "loading" ? (
+                {imgState === "loading" ? (
                   <p className="mb-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     Loading the book page…
                   </p>
                 ) : null}
-                <iframe
+                <img
                   key={page.pdf}
-                  src={getPhysicsPdfPageUrl(page.pdf)}
-                  title={`Physics book, page ${page.printed}`}
-                  className="h-[70vh] min-h-[480px] w-full rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                  onLoad={() => setPdfState("ready")}
-                  onError={() => setPdfState("failed")}
+                  src={getPhysicsPageImageUrl(page.pdf)}
+                  alt={`Physics book, page ${page.printed}`}
+                  className="w-full rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  onLoad={() => setImgState("ready")}
+                  onError={() => setImgState("failed")}
                 />
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                  <a
-                    href={PHYSICS_PDF_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium underline"
-                  >
-                    Open the full book (PDF)
-                  </a>{" "}
-                  in a new tab.
-                </p>
               </>
             )}
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              <a
+                href={PHYSICS_PDF_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium underline"
+              >
+                Open the full book (PDF)
+              </a>{" "}
+              in a new tab.
+            </p>
           </div>
           <div className="mt-3 max-h-96 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/30">
             <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-300">
