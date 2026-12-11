@@ -1,0 +1,159 @@
+"use client";
+
+import Link from "next/link";
+import { BookOpen, Loader2, Search, Sparkles } from "lucide-react";
+import { useState } from "react";
+
+/**
+ * "Ask AI by page" for the Physics book (v1, English UI).
+ * The student types the printed page number from their book, sees that
+ * page's text, and opens the Gemini chat with the page attached.
+ * The AI reads the page TEXT, never a PDF file.
+ */
+export function BookPageAsk({
+  minPage,
+  maxPage,
+}: {
+  minPage: number;
+  maxPage: number;
+}) {
+  const [value, setValue] = useState("");
+  const [page, setPage] = useState<{
+    printed: number;
+    pdf: number;
+    text: string;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function showPage() {
+    const printed = Number(value.trim());
+    if (!Number.isInteger(printed) || printed < minPage || printed > maxPage) {
+      setError(
+        `Type a page number from ${minPage} to ${maxPage}. Pages 1–${minPage - 1} are the cover and contents, they have no page number.`,
+      );
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/book-page?subject=physics&printed=${printed}`,
+      );
+      const payload = (await response.json().catch(() => ({}))) as {
+        printed?: number;
+        pdf?: number;
+        text?: string;
+      };
+      if (!response.ok || typeof payload.text !== "string") {
+        if (response.status === 404) {
+          setError(
+            `No page ${printed} in the book. The numbered pages run from ${minPage} to ${maxPage}.`,
+          );
+        } else if (response.status === 429) {
+          setError("Too many requests. Wait a minute and try again.");
+        } else {
+          setError("Could not load that page. Check your connection and try again.");
+        }
+        return;
+      }
+      setPage({
+        printed: payload.printed ?? printed,
+        pdf: payload.pdf ?? printed,
+        text: payload.text,
+      });
+    } catch {
+      setError("Could not load that page. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="card p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+          <BookOpen className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            Ask AI about a book page
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
+            Reading your Physics book and stuck on something? Type the page
+            number from your book, see the page, then ask Gemini about it.
+            Gemini answers only from that page.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <label className="sr-only" htmlFor="book-page-number">
+          Page number
+        </label>
+        <input
+          id="book-page-number"
+          type="number"
+          inputMode="numeric"
+          min={minPage}
+          max={maxPage}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              void showPage();
+            }
+          }}
+          placeholder={`Page number (${minPage}–${maxPage})`}
+          className="input flex-1"
+        />
+        <button
+          type="button"
+          onClick={() => void showPage()}
+          disabled={loading || !value.trim()}
+          className="btn gap-2 disabled:opacity-50"
+        >
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Search className="h-4 w-4" />
+          )}
+          Show page
+        </button>
+      </div>
+
+      {error ? (
+        <p className="notice-danger mt-3 flex items-start gap-2 text-xs">
+          {error}
+        </p>
+      ) : null}
+
+      {page ? (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+              Physics · Page {page.printed}
+            </p>
+            <Link
+              href={`/chat?tab=gemini&page=${page.printed}`}
+              className="btn gap-2"
+            >
+              <Sparkles className="h-4 w-4" />
+              Ask AI about this page
+            </Link>
+          </div>
+          <div className="mt-3 max-h-96 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/30">
+            <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-300">
+              {page.text}
+            </p>
+          </div>
+          <p className="mt-2 text-[11px] leading-4 text-slate-400">
+            The page text comes from the printed book. A few words may be
+            misread where the print was unclear; Gemini reads past those.
+          </p>
+        </div>
+      ) : null}
+    </section>
+  );
+}

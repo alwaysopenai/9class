@@ -12,6 +12,7 @@ import {
   Send,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   useCallback,
@@ -41,6 +42,7 @@ export function GeminiChatPanel({
   chapters,
   configured,
   ready,
+  initialPage,
 }: {
   userId: string;
   englishLevel: string;
@@ -48,6 +50,7 @@ export function GeminiChatPanel({
   chapters: ChapterOption[];
   configured: boolean;
   ready: boolean;
+  initialPage?: { subject: string; printedPage: number } | null;
 }) {
   const { locale, t } = useI18n();
   const [chats, setChats] = useState<GeminiChat[]>(() =>
@@ -56,13 +59,18 @@ export function GeminiChatPanel({
         new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
     ),
   );
+  // Arriving with a book page starts a fresh chat with that page attached.
   const [activeId, setActiveId] = useState<string | null>(
-    initialChats[0]?.id ?? null,
+    initialPage ? null : (initialChats[0]?.id ?? null),
   );
   const [messages, setMessages] = useState<GeminiMessage[]>([]);
   const [chapterId, setChapterId] = useState(
-    initialChats[0]?.chapter_id ?? "",
+    initialPage ? "" : (initialChats[0]?.chapter_id ?? ""),
   );
+  const [pageContext, setPageContext] = useState<{
+    subject: string;
+    printedPage: number;
+  } | null>(initialPage ?? null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -154,6 +162,7 @@ export function GeminiChatPanel({
     activeIdRef.current = chat.id;
     setActiveId(chat.id);
     setChapterId(chat.chapter_id ?? "");
+    setPageContext(null);
     setError("");
     setNotice("");
     setTestId("");
@@ -163,6 +172,7 @@ export function GeminiChatPanel({
     setActiveId(null);
     setMessages([]);
     setChapterId("");
+    setPageContext(null);
     setError("");
     setNotice("");
     setTestId("");
@@ -263,6 +273,7 @@ export function GeminiChatPanel({
           chat: true,
           chatId: activeId,
           chapterId: chapterId || null,
+          page: pageContext,
           question,
         }),
       });
@@ -470,7 +481,10 @@ export function GeminiChatPanel({
             <select
               id="gemini-chapter"
               value={chapterId}
-              onChange={(event) => setChapterId(event.target.value)}
+              onChange={(event) => {
+                setChapterId(event.target.value);
+                if (event.target.value) setPageContext(null);
+              }}
               className="max-w-[15rem] rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-emerald-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <option value="">{t("chat.noChapter")}</option>
@@ -584,6 +598,26 @@ export function GeminiChatPanel({
           ) : null}
 
           <div className="border-t border-stone-200 px-3 py-3 dark:border-slate-800">
+            {pageContext ? (
+              <div className="mb-2 flex items-center gap-2">
+                <span className="badge-emerald inline-flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  Physics · Page {pageContext.printedPage}
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  Gemini will answer only from this page.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPageContext(null)}
+                  className="btn-ghost h-6 w-6 !p-0"
+                  aria-label="Remove page"
+                  title="Remove page"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : null}
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <button
                 type="button"

@@ -6,6 +6,7 @@ import {
   GeminiError,
 } from "@/lib/gemini";
 import { findChapterExcerpt } from "@/lib/excerpt";
+import { getBookPage } from "@/lib/book-pages";
 import { rateLimit } from "@/lib/rate-limit";
 import { isGeminiConfigured } from "@/lib/supabase/env";
 import {
@@ -21,6 +22,7 @@ interface AskBody {
   question?: unknown;
   chat?: unknown;
   chatId?: unknown;
+  page?: unknown;
 }
 
 export async function POST(request: Request) {
@@ -83,6 +85,33 @@ export async function POST(request: Request) {
           { status: 422 },
         );
       }
+    }
+
+    // "Ask AI by page": one printed page of the Physics book, grounded on
+    // that page's text. A page takes precedence over a chapter; a page chat
+    // is not tied to a chapter row. Physics only for now.
+    let pageTitle: string | undefined;
+    let pageText: string | undefined;
+    if (body.page !== undefined && body.page !== null) {
+      if (typeof body.page !== "object" || Array.isArray(body.page)) {
+        return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+      }
+      const rawPage = body.page as Record<string, unknown>;
+      const pageSubject = rawPage.subject;
+      const printedPage = rawPage.printedPage;
+      if (
+        pageSubject !== "physics" ||
+        typeof printedPage !== "number" ||
+        !Number.isInteger(printedPage)
+      ) {
+        return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+      }
+      const bookPage = getBookPage("physics", printedPage);
+      if (!bookPage || !bookPage.text.trim()) {
+        return NextResponse.json({ error: "not_found" }, { status: 404 });
+      }
+      pageTitle = `Physics — Page ${bookPage.printed}`;
+      pageText = bookPage.text;
     }
 
     const requestedChatId =
@@ -153,6 +182,8 @@ export async function POST(request: Request) {
         {
           chapterTitle: chapter?.title,
           chapterText: chapter?.content_text,
+          pageTitle,
+          pageText,
           history,
         },
       );

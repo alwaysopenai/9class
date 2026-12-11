@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { ChatTabs } from "@/components/chat-tabs";
 import { getSessionContext } from "@/lib/auth";
+import {
+  PHYSICS_PAGE_MAX,
+  PHYSICS_PAGE_MIN,
+} from "@/lib/book-pages";
 import { isGeminiConfigured, isTenorConfigured } from "@/lib/supabase/env";
 import type {
   ChapterOption,
@@ -28,10 +32,27 @@ function isMissingChatSchema(
   );
 }
 
-export default async function ChatPage() {
+export default async function ChatPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; page?: string }>;
+}) {
   const context = await getSessionContext();
   if (!context) redirect("/login");
   const { supabase, user, profile } = context;
+
+  // "Ask AI by page" deep link: /chat?tab=gemini&page=47 opens the Gemini
+  // tab with that Physics book page attached.
+  const params = await searchParams;
+  const initialTab =
+    params.tab === "gemini" || params.tab === "muse" ? params.tab : "friends";
+  const printed = Number(params.page);
+  const initialPage =
+    Number.isInteger(printed) &&
+    printed >= PHYSICS_PAGE_MIN &&
+    printed <= PHYSICS_PAGE_MAX
+      ? { subject: "physics", printedPage: printed }
+      : null;
 
   const [
     messagesResult,
@@ -100,6 +121,8 @@ export default async function ChatPage() {
       initialMessages={initialMessages}
       initialRequests={initialRequests}
       initialReplies={initialReplies}
+      initialTab={initialTab}
+      initialPage={initialPage}
     />
   );
 }

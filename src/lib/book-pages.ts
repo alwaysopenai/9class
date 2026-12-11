@@ -1,0 +1,38 @@
+import physicsPages from "@/data/physics-pages.json";
+
+/**
+ * Book pages for "Ask AI by page". The AI reads page TEXT, never a PDF file.
+ * Physics only for now; the other subjects get their own JSON files later.
+ *
+ * Physics offset is 0 (verified in page-number-map.md): the printed page
+ * number IS the PDF page number, and the index starts at printed page 5
+ * (pages 1-4 are cover, credits, contents and about the author).
+ */
+
+export interface BookPage {
+  printed: number;
+  pdf: number;
+  text: string;
+}
+
+const PHYSICS_PAGES = physicsPages as BookPage[];
+
+const PHYSICS_BY_PRINTED = new Map<number, BookPage>(
+  PHYSICS_PAGES.map((page) => [page.printed, page]),
+);
+
+export const PHYSICS_PAGE_MIN = PHYSICS_PAGES[0]?.printed ?? 5;
+export const PHYSICS_PAGE_MAX =
+  PHYSICS_PAGES[PHYSICS_PAGES.length - 1]?.printed ?? 200;
+
+export function getPhysicsPage(printed: number): BookPage | null {
+  return PHYSICS_BY_PRINTED.get(printed) ?? null;
+}
+
+export function getBookPage(
+  subject: string,
+  printed: number,
+): BookPage | null {
+  if (subject !== "physics") return null;
+  return getPhysicsPage(printed);
+}

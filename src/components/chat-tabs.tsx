@@ -44,6 +44,8 @@ export function ChatTabs({
   initialMessages,
   initialRequests,
   initialReplies,
+  initialTab,
+  initialPage,
 }: {
   userId: string;
   displayName: string;
@@ -58,9 +60,11 @@ export function ChatTabs({
   initialMessages: ChatMessage[];
   initialRequests: MuseRequest[];
   initialReplies: MuseReply[];
+  initialTab?: ChatTab;
+  initialPage?: { subject: string; printedPage: number } | null;
 }) {
   const { t } = useI18n();
-  const [tab, setTab] = useState<ChatTab>("friends");
+  const [tab, setTab] = useState<ChatTab>(initialTab ?? "friends");
   const [friendsUnread, setFriendsUnread] = useState(0);
 
   return (
@@ -136,6 +140,7 @@ export function ChatTabs({
           chapters={chapters}
           configured={geminiConfigured}
           ready={geminiReady}
+          initialPage={initialPage}
         />
       </div>
 

@@ -9,8 +9,13 @@ import {
   FileWarning,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { BookPageAsk } from "@/components/book-page-ask";
 import { SubjectIcon } from "@/components/subject-icon";
 import { getSessionContext } from "@/lib/auth";
+import {
+  PHYSICS_PAGE_MAX,
+  PHYSICS_PAGE_MIN,
+} from "@/lib/book-pages";
 import { SUBJECT_ACCENTS } from "@/lib/constants";
 import { getTranslator } from "@/lib/server-i18n";
 import { subjectDescKey, subjectNameKey } from "@/lib/subjects";
@@ -106,6 +111,10 @@ export default async function SubjectPage({
           </div>
         </div>
       </div>
+
+      {slug === "physics" ? (
+        <BookPageAsk minPage={PHYSICS_PAGE_MIN} maxPage={PHYSICS_PAGE_MAX} />
+      ) : null}
 
       <PageHeader
         title={t("detail.chaptersTitle")}
