@@ -31,22 +31,28 @@ export async function POST(request: Request) {
   // the client still exists but the write fails, so retry once with the
   // caller's session client, which RLS allows when the caller's profile
   // row is admin. The upserts are idempotent, so a partial first attempt
-  // is safe to repeat.
+  // is safe to repeat. The real database error is returned as detail so
+  // the admin page can show it instead of a generic failure.
+  let lastError = "import_failed";
   try {
     const result = await importBundledChapters(
       admin ?? context.supabase,
       force,
     );
     return NextResponse.json(result);
-  } catch {
-    if (!admin) {
-      return NextResponse.json({ error: "import_failed" }, { status: 500 });
-    }
+  } catch (error) {
+    lastError = error instanceof Error ? error.message : "import_failed";
+  }
+  if (admin) {
     try {
       const result = await importBundledChapters(context.supabase, force);
       return NextResponse.json(result);
-    } catch {
-      return NextResponse.json({ error: "import_failed" }, { status: 500 });
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : "import_failed";
     }
   }
+  return NextResponse.json(
+    { error: "import_failed", detail: lastError },
+    { status: 500 },
+  );
 }

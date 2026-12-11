@@ -39,6 +39,7 @@ export function AdminImport({
       const payload = (await response.json().catch(() => ({}))) as {
         chapters?: number;
         subjects?: number;
+        detail?: string;
       };
       if (
         !response.ok ||
@@ -48,7 +49,7 @@ export function AdminImport({
         setError(
           response.status === 503
             ? t("admin.serviceKeyMissing")
-            : t("admin.importFailed"),
+            : payload.detail || t("admin.importFailed"),
         );
         return;
       }
