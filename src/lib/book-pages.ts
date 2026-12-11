@@ -25,6 +25,18 @@ export const PHYSICS_PAGE_MIN = PHYSICS_PAGES[0]?.printed ?? 5;
 export const PHYSICS_PAGE_MAX =
   PHYSICS_PAGES[PHYSICS_PAGES.length - 1]?.printed ?? 200;
 
+/**
+ * Public Supabase Storage URL of the real Physics PDF (bucket "books").
+ * The PDF lives in Storage, never in the repo (it is 38 MB).
+ */
+export const PHYSICS_PDF_URL =
+  "https://qsdnfozaktqgmbtamwxl.supabase.co/storage/v1/object/public/books/physics9.pdf";
+
+/** Direct link to the PDF opened at one PDF page (the browser viewer jumps to it). */
+export function getPhysicsPdfPageUrl(pdfPage: number): string {
+  return `${PHYSICS_PDF_URL}#page=${pdfPage}`;
+}
+
 export function getPhysicsPage(printed: number): BookPage | null {
   return PHYSICS_BY_PRINTED.get(printed) ?? null;
 }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { BookOpen, Loader2, Search, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PHYSICS_PDF_URL, getPhysicsPdfPageUrl } from "@/lib/book-pages";
 
 /**
  * "Ask AI by page" for the Physics book (v1, English UI).
@@ -25,6 +26,20 @@ export function BookPageAsk({
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pdfState, setPdfState] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
+
+  // If the PDF viewer never reports back (some browsers do not fire an
+  // error for a failed iframe load), fall back to the direct link after 30s.
+  useEffect(() => {
+    if (!page) return;
+    setPdfState("loading");
+    const timer = window.setTimeout(() => {
+      setPdfState((current) => (current === "loading" ? "failed" : current));
+    }, 30000);
+    return () => window.clearTimeout(timer);
+  }, [page]);
 
   async function showPage() {
     const printed = Number(value.trim());
@@ -142,6 +157,50 @@ export function BookPageAsk({
               <Sparkles className="h-4 w-4" />
               Ask AI about this page
             </Link>
+          </div>
+          <div className="mt-3">
+            {pdfState === "failed" ? (
+              <p className="notice-danger flex items-start gap-2 rounded-xl p-4 text-sm">
+                The book page did not load.{" "}
+                <a
+                  href={getPhysicsPdfPageUrl(page.pdf)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium underline"
+                >
+                  Open the PDF page directly
+                </a>
+                .
+              </p>
+            ) : (
+              <>
+                {pdfState === "loading" ? (
+                  <p className="mb-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Loading the book page…
+                  </p>
+                ) : null}
+                <iframe
+                  key={page.pdf}
+                  src={getPhysicsPdfPageUrl(page.pdf)}
+                  title={`Physics book, page ${page.printed}`}
+                  className="h-[70vh] min-h-[480px] w-full rounded-xl border border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  onLoad={() => setPdfState("ready")}
+                  onError={() => setPdfState("failed")}
+                />
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                  <a
+                    href={PHYSICS_PDF_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium underline"
+                  >
+                    Open the full book (PDF)
+                  </a>{" "}
+                  in a new tab.
+                </p>
+              </>
+            )}
           </div>
           <div className="mt-3 max-h-96 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/30">
             <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-300">
