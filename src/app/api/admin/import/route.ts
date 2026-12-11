@@ -18,12 +18,6 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  if (!admin) {
-    return NextResponse.json(
-      { error: "service_role_missing", code: "service_role_missing" },
-      { status: 503 },
-    );
-  }
 
   let body: { force?: unknown } = {};
   try {
@@ -33,10 +27,26 @@ export async function POST(request: Request) {
   }
   const force = body.force === true;
 
+  // The service-role client is preferred. When its key is misconfigured
+  // the client still exists but the write fails, so retry once with the
+  // caller's session client, which RLS allows when the caller's profile
+  // row is admin. The upserts are idempotent, so a partial first attempt
+  // is safe to repeat.
   try {
-    const result = await importBundledChapters(admin, force);
+    const result = await importBundledChapters(
+      admin ?? context.supabase,
+      force,
+    );
     return NextResponse.json(result);
   } catch {
-    return NextResponse.json({ error: "import_failed" }, { status: 500 });
+    if (!admin) {
+      return NextResponse.json({ error: "import_failed" }, { status: 500 });
+    }
+    try {
+      const result = await importBundledChapters(context.supabase, force);
+      return NextResponse.json(result);
+    } catch {
+      return NextResponse.json({ error: "import_failed" }, { status: 500 });
+    }
   }
 }

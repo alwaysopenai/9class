@@ -84,10 +84,14 @@ export async function getSessionContext(): Promise<SessionContext | null> {
     }
   }
 
-  // If the service role is unavailable, still evaluate the role against
-  // ADMIN_EMAIL for this request so a stale row cannot unlock admin routes.
-  const effectiveProfile =
-    shouldBeDemoted && profile.role === "admin"
+  // ADMIN_EMAIL is the source of truth for this request. A matching email
+  // is admin even when the service-role promotion above could not write
+  // the row (for example a misconfigured service key), so a broken key
+  // cannot lock the owner out of the admin area. Removing the email still
+  // demotes a stale admin row below.
+  const effectiveProfile = shouldBeAdmin
+    ? { ...profile, role: "admin" as const }
+    : shouldBeDemoted && profile.role === "admin"
       ? { ...profile, role: "student" as const }
       : profile;
 
