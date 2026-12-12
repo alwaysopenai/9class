@@ -6,6 +6,12 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    // Class strings also live in lib/data (e.g. SUBJECT_ACCENTS in
+    // src/lib/constants.ts). Without these globs Tailwind never generates
+    // those utilities, so e.g. dark:bg-sky-950/40 was missing and the
+    // subject header card stayed white in dark mode.
+    "./src/lib/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/data/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
