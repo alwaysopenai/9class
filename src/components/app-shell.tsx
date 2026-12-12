@@ -24,6 +24,7 @@ import { Avatar } from "./avatar";
 import { LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
 import { PreferenceSync } from "./preference-sync";
+import { QuranPlayerProvider } from "./quran-player";
 import { ThemeToggle } from "./theme-toggle";
 import { useI18n } from "./i18n-provider";
 
@@ -252,6 +253,7 @@ export function AppShell({
   }, [profile.id]);
 
   return (
+    <QuranPlayerProvider>
     <div className="min-h-screen bg-stone-50 dark:bg-slate-950">
       <PreferenceSync locale={profile.locale} theme={profile.theme} />
       <aside
@@ -352,5 +354,6 @@ export function AppShell({
         </main>
       </div>
     </div>
+    </QuranPlayerProvider>
   );
 }

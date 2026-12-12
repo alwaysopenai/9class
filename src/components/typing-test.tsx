@@ -27,6 +27,27 @@ interface LocalResult {
   accuracy: number;
   duration_seconds: number;
   created_at: string;
+  correct: number;
+  wrong: number;
+  timed: boolean;
+}
+
+// Timed tests: 1, 3 or 5 minutes with auto-stop, or the full passage
+// with no timer (null).
+const DURATIONS: Array<number | null> = [60, 180, 300, null];
+
+// Enough characters that even a very fast typist cannot run out of
+// text before the timer stops the test.
+function targetLengthFor(duration: number | null): number {
+  if (duration === null) return Number.POSITIVE_INFINITY;
+  return duration * 22 + 600;
+}
+
+function formatClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.ceil(totalSeconds));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
 /**
@@ -41,15 +62,28 @@ interface LocalResult {
  */
 export function TypingTest({
   passage,
+  extraText,
   userId,
   nextPassageId,
 }: {
   passage: TypingPassage;
+  /** More text from the same subject, so timed tests never run out. */
+  extraText: string;
   userId: string;
   nextPassageId: string | null;
 }) {
   const { t } = useI18n();
-  const target = cleanTypingText(passage.text);
+  const [duration, setDuration] = useState<number | null>(60);
+  const fullText = `${cleanTypingText(passage.text)} ${cleanTypingText(extraText)}`.trim();
+  const buildTarget = (forDuration: number | null): string => {
+    if (forDuration === null) return cleanTypingText(passage.text);
+    const limit = targetLengthFor(forDuration);
+    if (fullText.length <= limit) return fullText;
+    const sliced = fullText.slice(0, limit);
+    const lastSpace = sliced.lastIndexOf(" ");
+    return lastSpace > 0 ? sliced.slice(0, lastSpace) : sliced;
+  };
+  const target = buildTarget(duration);
 
   const [marks, setMarks] = useState<Mark[]>(() =>
     Array<Mark>(target.length).fill(0),
@@ -72,6 +106,7 @@ export function TypingTest({
   const cursorRef = useRef(0);
   const totalRef = useRef(0);
   const correctRef = useRef(0);
+  const finishRef = useRef<(elapsedOverrideMs?: number) => void>(() => {});
   const inputRef = useRef<HTMLInputElement | null>(null);
   const currentCharRef = useRef<HTMLSpanElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -88,6 +123,14 @@ export function TypingTest({
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Timed tests stop by themselves when the countdown reaches zero.
+  useEffect(() => {
+    if (duration === null || !startedAt || finished) return;
+    if (now - startedAt >= duration * 1000) {
+      finishRef.current(duration * 1000);
+    }
+  }, [duration, finished, now, startedAt]);
 
   // Paragraph window: about five lines are visible. As the student
   // finishes a line, the paragraph shifts up so the current line stays
@@ -149,7 +192,16 @@ export function TypingTest({
     : totalKeys > 0
       ? Math.round((correctKeys / totalKeys) * 1000) / 10
       : 100;
-  const progress = target ? Math.min(100, (cursor / target.length) * 100) : 0;
+  const remainingMs =
+    duration === null ? null : Math.max(0, duration * 1000 - elapsedMs);
+  const progress =
+    duration !== null
+      ? startedAt
+        ? Math.min(100, (elapsedMs / (duration * 1000)) * 100)
+        : 0
+      : target
+        ? Math.min(100, (cursor / target.length) * 100)
+        : 0;
 
   const saveResult = useCallback(
     async (result: LocalResult) => {
@@ -181,11 +233,14 @@ export function TypingTest({
     [passage.id, t, userId],
   );
 
-  function finish() {
+  function finish(elapsedOverrideMs?: number) {
     if (finishedRef.current) return;
     finishedRef.current = true;
     const began = startedRef.current ?? Date.now();
-    const elapsed = Math.max(1000, Date.now() - began);
+    const elapsed = Math.max(
+      1000,
+      elapsedOverrideMs ?? Date.now() - began,
+    );
     const secs = Math.max(1, Math.round(elapsed / 1000));
     const result: LocalResult = {
       wpm: Math.min(
@@ -203,11 +258,15 @@ export function TypingTest({
           : 100,
       duration_seconds: secs,
       created_at: new Date().toISOString(),
+      correct: correctRef.current,
+      wrong: Math.max(0, totalRef.current - correctRef.current),
+      timed: duration !== null,
     };
     setFinished(result);
     setError("");
     void saveResult(result);
   }
+  finishRef.current = finish;
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (finishedRef.current) return;
@@ -218,6 +277,14 @@ export function TypingTest({
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key.length !== 1) return;
 
+    if (
+      duration !== null &&
+      startedRef.current &&
+      Date.now() - startedRef.current >= duration * 1000
+    ) {
+      finish(duration * 1000);
+      return;
+    }
     const key = event.key;
     const at = cursorRef.current;
     if (at >= target.length) {
@@ -289,8 +356,9 @@ export function TypingTest({
     if (at + 1 >= target.length) finish();
   }
 
-  function reset() {
-    setMarks(Array<Mark>(target.length).fill(0));
+  function reset(nextDuration: number | null = duration) {
+    setDuration(nextDuration);
+    setMarks(Array<Mark>(buildTarget(nextDuration).length).fill(0));
     setCursor(0);
     setStopped(false);
     setTotalKeys(0);
@@ -324,18 +392,55 @@ export function TypingTest({
             {passage.chapter_title}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {t("typing.testTitle")} · {target.length}{" "}
-            {t("common.chars")}
+            {t("typing.testTitle")} ·{" "}
+            {duration !== null
+              ? t("typing.minutes", { count: duration / 60 })
+              : `${target.length} ${t("common.chars")}`}
           </p>
         </div>
         <button
           type="button"
-          onClick={reset}
+          onClick={() => reset()}
           className="btn-secondary btn-sm"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {t("typing.reset")}
         </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          {t("typing.duration")}
+        </span>
+        <div
+          className="flex items-center gap-1 rounded-full border border-stone-200 p-1 dark:border-slate-700"
+          role="group"
+          aria-label={t("typing.duration")}
+        >
+          {DURATIONS.map((option) => (
+            <button
+              key={option ?? "full"}
+              type="button"
+              disabled={Boolean(startedAt) && !finished}
+              onClick={() => reset(option)}
+              aria-pressed={duration === option}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 ${
+                duration === option
+                  ? "bg-emerald-600 text-white"
+                  : "text-slate-500 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              }`}
+            >
+              {option === null
+                ? t("typing.fullPassage")
+                : t("typing.minutes", { count: option / 60 })}
+            </button>
+          ))}
+        </div>
+        {duration !== null ? (
+          <span className="text-xs text-slate-400 dark:text-slate-500">
+            {t("typing.timedHint")}
+          </span>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -351,8 +456,14 @@ export function TypingTest({
         </div>
         <div className="stat-card">
           <Timer className="h-[18px] w-[18px] text-sky-600 dark:text-sky-400" />
-          <p className="stat-value mt-2">{finished?.duration_seconds ?? seconds}s</p>
-          <p className="stat-label">{t("typing.time")}</p>
+          <p className="stat-value mt-2">
+            {duration !== null
+              ? formatClock((remainingMs ?? duration * 1000) / 1000)
+              : `${finished?.duration_seconds ?? seconds}s`}
+          </p>
+          <p className="stat-label">
+            {duration !== null ? t("typing.timeLeft") : t("typing.time")}
+          </p>
         </div>
       </div>
 
@@ -439,7 +550,7 @@ export function TypingTest({
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={finish}
+          onClick={() => finish()}
           disabled={cursor === 0 || Boolean(finished)}
           className="btn-secondary btn-sm"
         >
@@ -463,18 +574,24 @@ export function TypingTest({
       {finished ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/40">
           <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
-            {t("typing.completeTitle")}
+            {finished.timed
+              ? t("typing.timeUpTitle")
+              : t("typing.completeTitle")}
           </p>
           <p className="mt-1 text-sm leading-6 text-emerald-800 dark:text-emerald-200">
             {t("typing.result", {
               wpm: finished.wpm,
               accuracy: finished.accuracy,
+            })}{" "}
+            {t("typing.counts", {
+              correct: finished.correct,
+              wrong: finished.wrong,
             })}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={reset}
+              onClick={() => reset()}
               className="btn-secondary btn-sm"
             >
               <RotateCcw className="h-3.5 w-3.5" />
