@@ -11,6 +11,9 @@ import {
   Play,
   RefreshCw,
   Search,
+  SkipBack,
+  SkipForward,
+  Square,
   Trash2,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
@@ -22,6 +25,11 @@ import type {
 } from "@/lib/quran";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import type { QuranBookmark } from "@/lib/types";
+
+type ListenMode = "arabic" | "arabic-urdu";
+type PlaybackPhase = "arabic" | "urdu";
+
+const LISTEN_MODE_STORAGE_KEY = "9class-quran-listen-mode";
 
 export function QuranReader({
   initialBookmarks,
@@ -44,10 +52,47 @@ export function QuranReader({
   const [bookmarks, setBookmarks] = useState<QuranBookmark[]>(initialBookmarks);
   const [bookmarkPending, setBookmarkPending] = useState<number | null>(null);
   const [bookmarkError, setBookmarkError] = useState("");
-  const [playing, setPlaying] = useState<number | null>(null);
+  const [listenMode, setListenMode] = useState<ListenMode>("arabic");
+  const [currentAyah, setCurrentAyah] = useState<number | null>(null);
+  const [phase, setPhase] = useState<PlaybackPhase>("arabic");
+  const [isPlaying, setIsPlaying] = useState(false);
   const [audioError, setAudioError] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const preloadRef = useRef<HTMLAudioElement | null>(null);
   const pendingJump = useRef<number | null>(null);
+  const modeRef = useRef<ListenMode>("arabic");
+  const surahRef = useRef<QuranSurahData | null>(null);
+  const playbackRef = useRef<{
+    index: number;
+    phase: PlaybackPhase;
+    active: boolean;
+  }>({ index: 0, phase: "arabic", active: false });
+  const expectedSrcRef = useRef<string | null>(null);
+  const errorStreakRef = useRef(0);
+
+  useEffect(() => {
+    surahRef.current = surah;
+  }, [surah]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LISTEN_MODE_STORAGE_KEY);
+      if (saved === "arabic-urdu" || saved === "arabic") {
+        setListenMode(saved);
+        modeRef.current = saved;
+      }
+    } catch {
+      // Storage can be unavailable; Arabic-only stays the default.
+    }
+  }, []);
+
+  useEffect(
+    () => () => {
+      playbackRef.current.active = false;
+      audioRef.current?.pause();
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -82,7 +127,11 @@ export function QuranReader({
       setLoading(true);
       setLoadError("");
       setAudioError("");
-      setPlaying(null);
+      playbackRef.current = { index: 0, phase: "arabic", active: false };
+      expectedSrcRef.current = null;
+      errorStreakRef.current = 0;
+      setCurrentAyah(null);
+      setIsPlaying(false);
       audioRef.current?.pause();
       try {
         const response = await fetch(`/api/quran/surah?number=${selected}`);
@@ -220,28 +269,155 @@ export function QuranReader({
     setSelected(bookmark.surah);
   }
 
-  async function playAyah(ayah: QuranAyahData) {
+  function changeListenMode(nextMode: ListenMode) {
+    setListenMode(nextMode);
+    modeRef.current = nextMode;
+    try {
+      window.localStorage.setItem(LISTEN_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // The choice still applies for this visit.
+    }
+  }
+
+  function finishPlayback() {
+    playbackRef.current.active = false;
+    expectedSrcRef.current = null;
+    setIsPlaying(false);
+    setCurrentAyah(null);
+    audioRef.current?.pause();
+  }
+
+  function upcomingAudioUrl(
+    index: number,
+    currentPhase: PlaybackPhase,
+  ): string | null {
+    const ayahs = surahRef.current?.ayahs ?? [];
+    const ayah = ayahs[index];
+    if (!ayah) return null;
+    if (currentPhase === "arabic" && modeRef.current === "arabic-urdu") {
+      return ayah.audioUr;
+    }
+    return ayahs[index + 1]?.audio ?? null;
+  }
+
+  function startAt(index: number, startPhase: PlaybackPhase) {
+    const audio = audioRef.current;
+    const ayahs = surahRef.current?.ayahs ?? [];
+    if (!audio || ayahs.length === 0) return;
+    if (index >= ayahs.length) {
+      finishPlayback();
+      return;
+    }
+    const ayah = ayahs[index];
+    const url = startPhase === "arabic" ? ayah.audio : ayah.audioUr;
+    if (!url) {
+      // Skip a missing track instead of stopping the whole surah.
+      if (
+        startPhase === "arabic" &&
+        modeRef.current === "arabic-urdu" &&
+        ayah.audioUr
+      ) {
+        startAt(index, "urdu");
+      } else {
+        startAt(index + 1, "arabic");
+      }
+      return;
+    }
+    playbackRef.current = { index, phase: startPhase, active: true };
+    expectedSrcRef.current = url;
+    setCurrentAyah(ayah.numberInSurah);
+    setPhase(startPhase);
+    setAudioError("");
+    audio.src = url;
+    document
+      .getElementById(`ayah-${ayah.numberInSurah}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const nextUrl = upcomingAudioUrl(index, startPhase);
+    if (nextUrl && preloadRef.current) {
+      preloadRef.current.src = nextUrl;
+    }
+    audio
+      .play()
+      .then(() => {
+        if (expectedSrcRef.current === url) {
+          errorStreakRef.current = 0;
+          setIsPlaying(true);
+        }
+      })
+      .catch(() => {
+        if (expectedSrcRef.current !== url) return;
+        handleAudioFailure();
+      });
+  }
+
+  function advancePlayback() {
+    const { index, phase: currentPhase } = playbackRef.current;
+    const ayahs = surahRef.current?.ayahs ?? [];
+    if (currentPhase === "arabic" && modeRef.current === "arabic-urdu") {
+      startAt(index, "urdu");
+      return;
+    }
+    if (index + 1 < ayahs.length) {
+      startAt(index + 1, "arabic");
+      return;
+    }
+    finishPlayback();
+  }
+
+  function handleAudioFailure() {
+    errorStreakRef.current += 1;
+    if (errorStreakRef.current >= 3) {
+      finishPlayback();
+      setAudioError(t("quran.audioFailed"));
+      return;
+    }
+    advancePlayback();
+  }
+
+  function togglePlayPause() {
     const audio = audioRef.current;
     if (!audio) return;
-    if (playing === ayah.numberInSurah) {
+    if (currentAyah === null) {
+      startAt(0, "arabic");
+      return;
+    }
+    if (isPlaying) {
       audio.pause();
-      setPlaying(null);
+      setIsPlaying(false);
       return;
     }
-    if (!ayah.audio) {
-      setAudioError(t("quran.audioFailed"));
-      return;
-    }
+    audio
+      .play()
+      .then(() => setIsPlaying(true))
+      .catch(() => setAudioError(t("quran.audioFailed")));
+  }
+
+  function stopPlayback() {
+    finishPlayback();
     setAudioError("");
-    try {
-      audio.pause();
-      audio.src = ayah.audio;
-      await audio.play();
-      setPlaying(ayah.numberInSurah);
-    } catch {
-      setAudioError(t("quran.audioFailed"));
-      setPlaying(null);
+  }
+
+  function stepAyah(delta: number) {
+    const ayahs = surahRef.current?.ayahs ?? [];
+    if (ayahs.length === 0) return;
+    const base =
+      currentAyah === null ? (delta > 0 ? -1 : 0) : playbackRef.current.index;
+    const nextIndex = Math.min(
+      Math.max(base + delta, 0),
+      ayahs.length - 1,
+    );
+    startAt(nextIndex, "arabic");
+  }
+
+  function playAyah(ayah: QuranAyahData) {
+    if (currentAyah === ayah.numberInSurah) {
+      togglePlayPause();
+      return;
     }
+    const index = (surahRef.current?.ayahs ?? []).findIndex(
+      (item) => item.numberInSurah === ayah.numberInSurah,
+    );
+    if (index >= 0) startAt(index, "arabic");
   }
 
   const revelationLabel = (value: string) =>
@@ -268,12 +444,22 @@ export function QuranReader({
       <audio
         ref={audioRef}
         className="hidden"
-        onEnded={() => setPlaying(null)}
+        preload="auto"
+        onEnded={() => {
+          if (playbackRef.current.active) advancePlayback();
+        }}
         onError={() => {
-          setPlaying(null);
-          setAudioError(t("quran.audioFailed"));
+          if (!playbackRef.current.active) return;
+          if (
+            expectedSrcRef.current &&
+            audioRef.current?.currentSrc !== expectedSrcRef.current
+          ) {
+            return;
+          }
+          handleAudioFailure();
         }}
       />
+      <audio ref={preloadRef} className="hidden" preload="auto" muted />
 
       <div className="grid gap-4 lg:grid-cols-[19rem_1fr] lg:items-start">
         <aside className="space-y-4 lg:sticky lg:top-24">
@@ -466,36 +652,151 @@ export function QuranReader({
                       {t("quran.source")}
                     </span>
                   </div>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-stone-200 pt-4 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={togglePlayPause}
+                      className="btn-primary btn-sm"
+                    >
+                      {isPlaying ? (
+                        <Pause className="h-4 w-4" />
+                      ) : (
+                        <Play className="flip-rtl h-4 w-4" />
+                      )}
+                      {isPlaying
+                        ? t("quran.pause")
+                        : currentAyah !== null
+                          ? t("quran.resume")
+                          : t("quran.playSurah")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stepAyah(-1)}
+                      disabled={currentAyah === null || currentAyah <= 1}
+                      className="btn-secondary btn-sm !px-2.5 disabled:opacity-40"
+                      title={t("quran.previousAyah")}
+                      aria-label={t("quran.previousAyah")}
+                    >
+                      <SkipBack className="flip-rtl h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stepAyah(1)}
+                      disabled={
+                        currentAyah !== null &&
+                        currentAyah >= surah.numberOfAyahs
+                      }
+                      className="btn-secondary btn-sm !px-2.5 disabled:opacity-40"
+                      title={t("quran.nextAyah")}
+                      aria-label={t("quran.nextAyah")}
+                    >
+                      <SkipForward className="flip-rtl h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={stopPlayback}
+                      disabled={currentAyah === null}
+                      className="btn-secondary btn-sm disabled:opacity-40"
+                    >
+                      <Square className="h-3.5 w-3.5" />
+                      {t("quran.stop")}
+                    </button>
+
+                    <div
+                      className="ms-auto flex items-center gap-1 rounded-full border border-stone-200 p-1 dark:border-slate-700"
+                      role="group"
+                      aria-label={t("quran.listenMode")}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => changeListenMode("arabic")}
+                        aria-pressed={listenMode === "arabic"}
+                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                          listenMode === "arabic"
+                            ? "bg-emerald-600 text-white"
+                            : "text-slate-500 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        {t("quran.arabicOnly")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => changeListenMode("arabic-urdu")}
+                        aria-pressed={listenMode === "arabic-urdu"}
+                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                          listenMode === "arabic-urdu"
+                            ? "bg-emerald-600 text-white"
+                            : "text-slate-500 hover:bg-stone-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        {t("quran.arabicUrdu")}
+                      </button>
+                    </div>
+
+                    {currentAyah !== null ? (
+                      <span className="badge-emerald">
+                        {t("quran.nowPlaying", {
+                          number: currentAyah,
+                          count: surah.numberOfAyahs,
+                        })}{" "}
+                        ·{" "}
+                        {phase === "urdu"
+                          ? t("quran.playingUrdu")
+                          : t("quran.playingArabic")}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </header>
 
               <div className="space-y-3">
                 {surah.ayahs.map((ayah) => {
                   const bookmark = bookmarkByAyah.get(ayah.numberInSurah);
-                  const isPlaying = playing === ayah.numberInSurah;
+                  const isCurrent = currentAyah === ayah.numberInSurah;
                   return (
                     <article
                       key={ayah.numberInSurah}
                       id={`ayah-${ayah.numberInSurah}`}
-                      className={`card p-5 transition ${
-                        isPlaying ? "border-emerald-300 dark:border-emerald-800" : ""
+                      className={`card scroll-mt-24 p-5 transition ${
+                        isCurrent
+                          ? "border-emerald-400 bg-emerald-50/70 ring-1 ring-emerald-300 dark:border-emerald-700 dark:bg-emerald-950/30 dark:ring-emerald-800"
+                          : ""
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="badge-emerald">
+                          {isCurrent && isPlaying ? (
+                            <span className="me-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                          ) : null}
                           {t("quran.ayah", {
                             number: ayah.numberInSurah,
                           })}
+                          {isCurrent
+                            ? ` · ${
+                                phase === "urdu"
+                                  ? t("quran.playingUrdu")
+                                  : t("quran.playingArabic")
+                              }`
+                            : ""}
                         </span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => playAyah(ayah)}
                             className="btn-ghost h-8 w-8 !p-0"
-                            title={t("quran.play")}
-                            aria-label={t("quran.play")}
+                            title={
+                              isCurrent && isPlaying
+                                ? t("quran.pause")
+                                : t("quran.play")
+                            }
+                            aria-label={
+                              isCurrent && isPlaying
+                                ? t("quran.pause")
+                                : t("quran.play")
+                            }
                           >
-                            {isPlaying ? (
+                            {isCurrent && isPlaying ? (
                               <Pause className="h-4 w-4" />
                             ) : (
                               <Play className="flip-rtl h-4 w-4" />
@@ -568,6 +869,75 @@ export function QuranReader({
           )}
         </section>
       </div>
+
+      {currentAyah !== null && surah ? (
+        <>
+          <div className="h-16" aria-hidden="true" />
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+            <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => stepAyah(-1)}
+                disabled={currentAyah <= 1}
+                className="btn-secondary btn-sm !px-2.5 disabled:opacity-40"
+                title={t("quran.previousAyah")}
+                aria-label={t("quran.previousAyah")}
+              >
+                <SkipBack className="flip-rtl h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={togglePlayPause}
+                className="btn-primary btn-sm !px-3"
+                title={isPlaying ? t("quran.pause") : t("quran.resume")}
+                aria-label={isPlaying ? t("quran.pause") : t("quran.resume")}
+              >
+                {isPlaying ? (
+                  <Pause className="h-4 w-4" />
+                ) : (
+                  <Play className="flip-rtl h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => stepAyah(1)}
+                disabled={currentAyah >= surah.numberOfAyahs}
+                className="btn-secondary btn-sm !px-2.5 disabled:opacity-40"
+                title={t("quran.nextAyah")}
+                aria-label={t("quran.nextAyah")}
+              >
+                <SkipForward className="flip-rtl h-4 w-4" />
+              </button>
+              <div className="min-w-0 flex-1 px-1">
+                <p className="truncate text-sm font-semibold">
+                  {surah.englishName} ·{" "}
+                  {t("quran.nowPlaying", {
+                    number: currentAyah,
+                    count: surah.numberOfAyahs,
+                  })}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {phase === "urdu"
+                    ? t("quran.playingUrdu")
+                    : t("quran.playingArabic")}{" "}
+                  ·{" "}
+                  {listenMode === "arabic-urdu"
+                    ? t("quran.arabicUrdu")
+                    : t("quran.arabicOnly")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={stopPlayback}
+                className="btn-secondary btn-sm"
+              >
+                <Square className="h-3.5 w-3.5" />
+                {t("quran.stop")}
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

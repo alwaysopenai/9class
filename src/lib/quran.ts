@@ -14,6 +14,7 @@ export interface QuranAyahData {
   translationUr: string;
   transliteration: string;
   audio: string | null;
+  audioUr: string | null;
 }
 
 export interface QuranSurahData extends QuranSurahSummary {

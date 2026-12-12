@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   }
 
   const editions =
-    "quran-uthmani,en.sahih,ur.jalandhry,en.transliteration,ar.alafasy";
+    "quran-uthmani,en.sahih,ur.jalandhry,en.transliteration,ar.alafasy,ur.khan";
   const endpoint = `https://api.alquran.cloud/v1/surah/${number}/editions/${editions}`;
 
   try {
@@ -67,6 +67,7 @@ export async function GET(request: Request) {
     const urdu = byIdentifier.get("ur.jalandhry");
     const transliteration = byIdentifier.get("en.transliteration");
     const audio = byIdentifier.get("ar.alafasy");
+    const audioUrdu = byIdentifier.get("ur.khan");
 
     if (!arabic?.ayahs || !english?.ayahs || !urdu?.ayahs) {
       return NextResponse.json({ error: "upstream_failed" }, { status: 502 });
@@ -87,6 +88,12 @@ export async function GET(request: Request) {
     const audioByAyah = new Map(
       (audio?.ayahs ?? []).map((ayah) => [ayah.numberInSurah, ayah.audio]),
     );
+    const audioUrduByAyah = new Map(
+      (audioUrdu?.ayahs ?? []).map((ayah) => [
+        ayah.numberInSurah,
+        ayah.audio,
+      ]),
+    );
 
     const ayahs: QuranAyahData[] = arabic.ayahs.map((ayah) => ({
       numberInSurah: ayah.numberInSurah,
@@ -97,6 +104,7 @@ export async function GET(request: Request) {
         transliterationByAyah.get(ayah.numberInSurah),
       ),
       audio: audioByAyah.get(ayah.numberInSurah) ?? null,
+      audioUr: audioUrduByAyah.get(ayah.numberInSurah) ?? null,
     }));
 
     const surah: QuranSurahData = {
