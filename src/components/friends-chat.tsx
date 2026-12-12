@@ -18,6 +18,7 @@ import {
   MoreVertical,
   Paperclip,
   Pencil,
+  Plus,
   Reply,
   Search,
   Send,
@@ -207,6 +208,7 @@ export function FriendsChatPanel({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [panel, setPanel] = useState<"emoji" | "stickers" | "gif" | null>(null);
+  const [plusOpen, setPlusOpen] = useState(false);
   const [stickerPackId, setStickerPackId] = useState(STICKER_PACKS[0].id);
   const [gifQuery, setGifQuery] = useState("");
   const [gifs, setGifs] = useState<TenorGif[]>([]);
@@ -237,6 +239,16 @@ export function FriendsChatPanel({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recordTimerRef = useRef<number | null>(null);
+
+  // WhatsApp-style composer: the typing box grows with the text (up to
+  // about 5 lines, then scrolls inside) so the student always sees
+  // everything they typed.
+  useEffect(() => {
+    const node = textareaRef.current;
+    if (!node) return;
+    node.style.height = "auto";
+    node.style.height = `${Math.min(node.scrollHeight, 120)}px`;
+  }, [input]);
 
   useEffect(() => {
     directoryRef.current = directory;
@@ -936,6 +948,7 @@ export function FriendsChatPanel({
 
   function togglePanel(next: "emoji" | "stickers" | "gif") {
     setPromptOpen(false);
+    setPlusOpen(false);
     manualPromptRef.current = false;
     setPanel((current) => (current === next ? null : next));
     if (next === "gif" && gifs.length === 0) setGifError("");
@@ -2307,99 +2320,134 @@ export function FriendsChatPanel({
                         />
                       ) : null}
 
-                      <div className="flex items-end gap-1">
-                        <div className="flex flex-wrap items-center gap-0.5">
+                      {plusOpen ? (
+                        <>
                           <button
                             type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="btn-ghost h-9 w-9 !p-0"
-                            title={t("chat.attachment")}
-                            aria-label={t("chat.attachment")}
-                          >
-                            <Paperclip className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => togglePanel("emoji")}
-                            className={`btn-ghost h-9 w-9 !p-0 ${
-                              panel === "emoji"
-                                ? "bg-stone-100 dark:bg-slate-800"
-                                : ""
+                            className="fixed inset-0 z-20 cursor-default"
+                            aria-label={t("common.close")}
+                            onClick={() => setPlusOpen(false)}
+                          />
+                          <div className="absolute bottom-full start-0 z-30 mb-2 w-72 max-w-[calc(100vw-3rem)] rounded-2xl border border-stone-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                            <div className="grid grid-cols-3 gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPlusOpen(false);
+                                  fileInputRef.current?.click();
+                                }}
+                                className="flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-stone-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                                  <Paperclip className="h-5 w-5" />
+                                </span>
+                                {t("chat.attachment")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => togglePanel("emoji")}
+                                className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-stone-50 dark:text-slate-300 dark:hover:bg-slate-800 ${
+                                  panel === "emoji"
+                                    ? "bg-stone-100 dark:bg-slate-800"
+                                    : ""
+                                }`}
+                              >
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                                  <Smile className="h-5 w-5" />
+                                </span>
+                                {t("chat.emoji")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => togglePanel("stickers")}
+                                className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-stone-50 dark:text-slate-300 dark:hover:bg-slate-800 ${
+                                  panel === "stickers"
+                                    ? "bg-stone-100 dark:bg-slate-800"
+                                    : ""
+                                }`}
+                              >
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                                  <Sticker className="h-5 w-5" />
+                                </span>
+                                {t("chat.stickers")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => togglePanel("gif")}
+                                className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-stone-50 dark:text-slate-300 dark:hover:bg-slate-800 ${
+                                  panel === "gif"
+                                    ? "bg-stone-100 dark:bg-slate-800"
+                                    : ""
+                                }`}
+                              >
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                                  <Clapperboard className="h-5 w-5" />
+                                </span>
+                                {t("chat.gif")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPlusOpen(false);
+                                  shareLocation();
+                                }}
+                                className="flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-stone-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+                                  <MapPin className="h-5 w-5" />
+                                </span>
+                                {t("chat.shareLocation")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPlusOpen(false);
+                                  if (promptOpen) {
+                                    setPromptOpen(false);
+                                    manualPromptRef.current = false;
+                                  } else {
+                                    manualPromptRef.current = true;
+                                    setPanel(null);
+                                    setPromptOpen(true);
+                                    setPromptQuery("");
+                                    textareaRef.current?.focus();
+                                  }
+                                }}
+                                className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-stone-50 dark:text-slate-300 dark:hover:bg-slate-800 ${
+                                  promptOpen
+                                    ? "bg-stone-100 dark:bg-slate-800"
+                                    : ""
+                                }`}
+                              >
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                                  <Sparkles className="h-5 w-5" />
+                                </span>
+                                {t("chat.insertPrompt")}
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      ) : null}
+
+                      <div className="flex items-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setPlusOpen((open) => !open)}
+                          className={`btn-ghost h-11 w-11 shrink-0 rounded-full !p-0 ${
+                            plusOpen || panel
+                              ? "bg-stone-100 dark:bg-slate-800"
+                              : ""
+                          }`}
+                          title={t("chat.moreOptions")}
+                          aria-label={t("chat.moreOptions")}
+                          aria-expanded={plusOpen}
+                        >
+                          <Plus
+                            className={`h-5 w-5 transition-transform ${
+                              plusOpen ? "rotate-45" : ""
                             }`}
-                            title={t("chat.emoji")}
-                            aria-label={t("chat.emoji")}
-                          >
-                            <Smile className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => togglePanel("stickers")}
-                            className={`btn-ghost h-9 w-9 !p-0 ${
-                              panel === "stickers"
-                                ? "bg-stone-100 dark:bg-slate-800"
-                                : ""
-                            }`}
-                            title={t("chat.stickers")}
-                            aria-label={t("chat.stickers")}
-                          >
-                            <Sticker className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => togglePanel("gif")}
-                            className={`btn-ghost h-9 w-9 !p-0 ${
-                              panel === "gif"
-                                ? "bg-stone-100 dark:bg-slate-800"
-                                : ""
-                            }`}
-                            title={t("chat.gif")}
-                            aria-label={t("chat.gif")}
-                          >
-                            <Clapperboard className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={shareLocation}
-                            className="btn-ghost h-9 w-9 !p-0"
-                            title={t("chat.shareLocation")}
-                            aria-label={t("chat.shareLocation")}
-                          >
-                            <MapPin className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void startRecording()}
-                            className="btn-ghost h-9 w-9 !p-0"
-                            title={t("chat.voice")}
-                            aria-label={t("chat.voice")}
-                          >
-                            <Mic className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (promptOpen) {
-                                setPromptOpen(false);
-                                manualPromptRef.current = false;
-                              } else {
-                                manualPromptRef.current = true;
-                                setPanel(null);
-                                setPromptOpen(true);
-                                setPromptQuery("");
-                                textareaRef.current?.focus();
-                              }
-                            }}
-                            className={`btn-ghost h-9 w-9 !p-0 ${
-                              promptOpen
-                                ? "bg-stone-100 dark:bg-slate-800"
-                                : ""
-                            }`}
-                            title={t("chat.insertPrompt")}
-                            aria-label={t("chat.insertPrompt")}
-                          >
-                            <Sparkles className="h-4 w-4" />
-                          </button>
-                        </div>
+                          />
+                        </button>
 
                         <textarea
                           ref={textareaRef}
@@ -2425,42 +2473,62 @@ export function FriendsChatPanel({
                             if (event.key === "Escape") {
                               setPromptOpen(false);
                               setPanel(null);
+                              setPlusOpen(false);
                               manualPromptRef.current = false;
                             }
                           }}
                           rows={1}
                           maxLength={MAX_FRIEND_MESSAGE}
                           placeholder={t("chat.typeMessage")}
-                          className="input max-h-32 min-h-[2.5rem] flex-1 resize-y py-2 text-sm"
+                          className="input max-h-[7.5rem] min-h-[2.75rem] flex-1 resize-none overflow-y-auto rounded-3xl py-2.5 text-sm"
                           dir="auto"
                         />
 
-                        <button
-                          type="button"
-                          onClick={() => void sendText()}
-                          disabled={!input.trim() || sending || uploading}
-                          className="btn h-10 w-10 shrink-0 !p-0"
-                          aria-label={t("chat.send")}
-                          title={t("chat.send")}
-                        >
-                          {sending || uploading ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Send className="h-4 w-4 flip-rtl" />
-                          )}
-                        </button>
+                        {input.trim() || sending || uploading ? (
+                          <button
+                            type="button"
+                            onClick={() => void sendText()}
+                            disabled={!input.trim() || sending || uploading}
+                            className="btn-primary h-11 w-11 shrink-0 rounded-full !p-0"
+                            aria-label={t("chat.send")}
+                            title={t("chat.send")}
+                          >
+                            {sending || uploading ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Send className="h-4 w-4 flip-rtl" />
+                            )}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void startRecording()}
+                            className="btn-primary h-11 w-11 shrink-0 rounded-full !p-0"
+                            title={t("chat.voice")}
+                            aria-label={t("chat.voice")}
+                          >
+                            <Mic className="h-5 w-5" />
+                          </button>
+                        )}
                       </div>
 
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-slate-400">
-                        <span>
-                          {uploading
-                            ? t("chat.uploading")
-                            : t("chat.pasteHint")}
-                        </span>
-                        <span>
-                          {input.length}/{MAX_FRIEND_MESSAGE}
-                        </span>
-                      </div>
+                      {uploading ||
+                      input.length > MAX_FRIEND_MESSAGE - 200 ? (
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] text-slate-400">
+                          <span>
+                            {uploading ? t("chat.uploading") : ""}
+                          </span>
+                          {input.length > MAX_FRIEND_MESSAGE - 200 ? (
+                            <span>
+                              {input.length}/{MAX_FRIEND_MESSAGE}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <p className="mt-1 hidden px-1 text-[10px] text-slate-400 sm:block">
+                          {t("chat.pasteHint")}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>

@@ -86,6 +86,15 @@ export function GeminiChatPanel({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
+  // WhatsApp-style composer: the typing box grows with the text (up to
+  // about 5 lines, then scrolls inside).
+  useEffect(() => {
+    const node = textareaRef.current;
+    if (!node) return;
+    node.style.height = "auto";
+    node.style.height = `${Math.min(node.scrollHeight, 120)}px`;
+  }, [input]);
+
   useEffect(() => {
     activeIdRef.current = activeId;
   }, [activeId]);
@@ -699,10 +708,10 @@ export function GeminiChatPanel({
                       manualPrompt.current = false;
                     }
                   }}
-                  rows={2}
+                  rows={1}
                   maxLength={MAX_GEMINI_CHAT_MESSAGE}
                   placeholder={t("chat.geminiPlaceholder")}
-                  className="input min-h-[3rem] flex-1 resize-y"
+                  className="input max-h-[7.5rem] min-h-[2.75rem] flex-1 resize-none overflow-y-auto rounded-3xl py-2.5 text-sm"
                   dir="auto"
                   disabled={!ready}
                 />
@@ -710,7 +719,7 @@ export function GeminiChatPanel({
                   type="button"
                   onClick={() => void send()}
                   disabled={sending || !input.trim() || !configured || !ready}
-                  className="btn h-11 w-11 shrink-0 !p-0"
+                  className="btn-primary h-11 w-11 shrink-0 rounded-full !p-0"
                   aria-label={t("chat.askGemini")}
                   title={t("chat.askGemini")}
                 >
@@ -723,9 +732,11 @@ export function GeminiChatPanel({
               </div>
               <p className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                 <span>{t("chat.promptPickerHint")}</span>
-                <span>
-                  {input.length}/{MAX_GEMINI_CHAT_MESSAGE}
-                </span>
+                {input.length > MAX_GEMINI_CHAT_MESSAGE - 200 ? (
+                  <span>
+                    {input.length}/{MAX_GEMINI_CHAT_MESSAGE}
+                  </span>
+                ) : null}
               </p>
             </div>
           </div>

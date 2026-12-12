@@ -434,6 +434,7 @@ export const roman: Record<TranslationKey, string> = {
   "chat.deleteHint": "Yeh message sirf aap se chhupega.",
   "chat.actions": "Message ke actions",
   "chat.attachment": "Attachment",
+  "chat.moreOptions": "Mazeed options",
   "chat.photo": "Tasveer",
   "chat.video": "Video",
   "chat.file": "File",

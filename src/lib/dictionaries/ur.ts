@@ -434,6 +434,7 @@ export const ur: Record<TranslationKey, string> = {
   "chat.deleteHint": "یہ پیغام صرف آپ سے چھپے گا۔",
   "chat.actions": "پیغام کے اعمال",
   "chat.attachment": "منسلکہ",
+  "chat.moreOptions": "مزید اختیارات",
   "chat.photo": "تصویر",
   "chat.video": "ویڈیو",
   "chat.file": "فائل",

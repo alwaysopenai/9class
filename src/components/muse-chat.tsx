@@ -55,6 +55,16 @@ export function MuseChat({
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // WhatsApp-style composer: the typing box grows with the text (up to
+  // about 5 lines, then scrolls inside).
+  useEffect(() => {
+    const node = textareaRef.current;
+    if (!node) return;
+    node.style.height = "auto";
+    node.style.height = `${Math.min(node.scrollHeight, 120)}px`;
+  }, [input]);
 
   const requestByMessage = useMemo(
     () => new Map(requests.map((request) => [request.message_id, request])),
@@ -328,8 +338,9 @@ export function MuseChat({
             {error ? <p className="notice-danger mb-3">{error}</p> : null}
             <div className="flex items-end gap-2">
               <textarea
-                className="textarea min-h-[52px] flex-1"
-                rows={2}
+                ref={textareaRef}
+                className="input max-h-[7.5rem] min-h-[2.75rem] flex-1 resize-none overflow-y-auto rounded-3xl py-2.5 text-sm"
+                rows={1}
                 value={input}
                 onChange={(event) =>
                   setInput(event.target.value.slice(0, MAX_MUSE_MESSAGE))
@@ -355,9 +366,11 @@ export function MuseChat({
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500">
               <span>{t("muse.pollNote")}</span>
-              <span>
-                {input.length}/{MAX_MUSE_MESSAGE}
-              </span>
+              {input.length > MAX_MUSE_MESSAGE - 200 ? (
+                <span>
+                  {input.length}/{MAX_MUSE_MESSAGE}
+                </span>
+              ) : null}
             </div>
           </form>
         </section>

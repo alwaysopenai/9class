@@ -432,6 +432,7 @@ export const en = {
   "chat.deleteHint": "This hides the message only for you.",
   "chat.actions": "Message actions",
   "chat.attachment": "Attachment",
+  "chat.moreOptions": "More options",
   "chat.photo": "Photo",
   "chat.video": "Video",
   "chat.file": "File",
