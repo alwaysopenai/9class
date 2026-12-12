@@ -114,7 +114,7 @@ export function ChatTabs({
         id="chat-panel-friends"
         role="tabpanel"
         aria-labelledby="chat-tab-friends"
-        className={tab === "friends" ? "mt-4 min-h-0 flex-1" : "hidden"}
+        className={tab === "friends" ? "mt-3 min-h-0 flex-1" : "hidden"}
       >
         <FriendsChatPanel
           userId={userId}
@@ -131,7 +131,7 @@ export function ChatTabs({
         id="chat-panel-gemini"
         role="tabpanel"
         aria-labelledby="chat-tab-gemini"
-        className={tab === "gemini" ? "mt-4 min-h-0 flex-1" : "hidden"}
+        className={tab === "gemini" ? "mt-3 min-h-0 flex-1" : "hidden"}
       >
         <GeminiChatPanel
           userId={userId}
@@ -148,7 +148,7 @@ export function ChatTabs({
         id="chat-panel-muse"
         role="tabpanel"
         aria-labelledby="chat-tab-muse"
-        className={tab === "muse" ? "mt-4 min-h-0 flex-1" : "hidden"}
+        className={tab === "muse" ? "mt-3 min-h-0 flex-1" : "hidden"}
       >
         <MuseChat
           userId={userId}

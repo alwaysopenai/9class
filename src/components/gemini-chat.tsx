@@ -24,7 +24,6 @@ import {
 } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import { Markdown } from "@/components/markdown";
-import { PageHeader } from "@/components/page-header";
 import { PromptPicker, applyPrompt, getPromptTrigger } from "@/components/prompt-picker";
 import type { StudyPrompt } from "@/data/study-prompts";
 import { MAX_GEMINI_CHAT_MESSAGE } from "@/lib/constants";
@@ -367,18 +366,18 @@ export function GeminiChatPanel({
   const activeChapter = chapters.find((chapter) => chapter.id === chapterId);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <PageHeader
-        title={t("chat.geminiTitle")}
-        subtitle={t("chat.geminiSubtitle")}
-        eyebrow={t("nav.chat")}
-        action={
-          <span className="badge-emerald">
-            {t("chat.savedBadge")} · {englishLevel}
-          </span>
-        }
-      />
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      {/* Compact toolbar instead of a big page heading, so the
+          conversation gets the height (WhatsApp-style). */}
+      <div className="flex shrink-0 items-center gap-2">
+        <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+          {t("chat.geminiTitle")}
+        </h1>
+        <span className="badge-emerald ms-auto">
+          {t("chat.savedBadge")} · {englishLevel}
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
       {!ready ? (
         <p className="notice-danger flex items-start gap-2">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -401,7 +400,7 @@ export function GeminiChatPanel({
         </div>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[17rem_1fr]">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[17rem_1fr]">
         <aside
           className={`card flex h-full min-h-0 flex-col overflow-hidden ${
             activeId ? "hidden lg:flex" : "flex"

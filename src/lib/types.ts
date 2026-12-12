@@ -189,6 +189,32 @@ export interface ChatProfile {
   last_seen_at: string | null;
 }
 
+export interface SubjectProgress {
+  subject_slug: string;
+  subject_name: string;
+  total: number;
+  completed: number;
+}
+
+/**
+ * One student's public profile (get_public_profile RPC). The email is
+ * only filled for the admin, admin-allowed viewers, or the student
+ * themself; everyone else receives null from the database.
+ */
+export interface PublicProfile {
+  id: string;
+  display_name: string;
+  avatar_url: string | null;
+  last_seen_at: string | null;
+  english_level: string;
+  role: "student" | "admin";
+  created_at: string;
+  email: string | null;
+  can_see_emails: boolean;
+  is_email_viewer: boolean;
+  progress: SubjectProgress[];
+}
+
 export interface Chat {
   id: string;
   kind: "direct";

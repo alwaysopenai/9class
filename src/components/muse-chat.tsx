@@ -13,7 +13,6 @@ import {
   WifiOff,
 } from "lucide-react";
 import { Markdown } from "@/components/markdown";
-import { PageHeader } from "@/components/page-header";
 import { useI18n } from "@/components/i18n-provider";
 import { MUSE_POLL_INTERVAL, MAX_MUSE_MESSAGE } from "@/lib/constants";
 import { formatDateTime } from "@/lib/i18n";
@@ -179,57 +178,53 @@ export function MuseChat({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <PageHeader
-        title={t("muse.title")}
-        subtitle={t("muse.subtitle")}
-        eyebrow={t("nav.muse")}
-        action={
-          <div className="flex items-center gap-2">
-            {pendingCount > 0 ? (
-              <span className="badge-amber">
-                {t("muse.pendingCount", { count: pendingCount })}
-              </span>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => reload(true)}
-              disabled={refreshing}
-              className="btn-secondary btn-sm"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              />
-              {t("common.refresh")}
-            </button>
-          </div>
-        }
-      />
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      {/* Compact toolbar instead of a big page heading, so the
+          conversation gets the height (WhatsApp-style). */}
+      <div className="flex shrink-0 items-center gap-2">
+        <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+          {t("muse.title")}
+        </h1>
+        {pendingCount > 0 ? (
+          <span className="badge-amber">
+            {t("muse.pendingCount", { count: pendingCount })}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => reload(true)}
+          disabled={refreshing}
+          className="btn-secondary btn-sm ms-auto"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+          />
+          {t("common.refresh")}
+        </button>
+      </div>
 
       <div
-        className={`rounded-2xl border px-4 py-3.5 ${
+        className={`flex shrink-0 items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 ${
           hasReplies
             ? "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
             : "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
         }`}
       >
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/70 dark:bg-slate-900/60">
-            {hasReplies ? (
-              <Wifi className="h-4 w-4" />
-            ) : (
-              <WifiOff className="h-4 w-4" />
-            )}
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/70 dark:bg-slate-900/60">
+          {hasReplies ? (
+            <Wifi className="h-4 w-4" />
+          ) : (
+            <WifiOff className="h-4 w-4" />
+          )}
+        </span>
+        <p className="min-w-0 text-xs leading-5">
+          <span className="font-semibold">
+            {hasReplies ? t("muse.onlineTitle") : t("muse.offlineTitle")}
+          </span>{" "}
+          <span className="opacity-80">
+            {hasReplies ? t("muse.onlineBody") : t("muse.offlineBody")}
           </span>
-          <div>
-            <p className="text-sm font-semibold">
-              {hasReplies ? t("muse.onlineTitle") : t("muse.offlineTitle")}
-            </p>
-            <p className="mt-1 text-xs leading-5 opacity-80">
-              {hasReplies ? t("muse.onlineBody") : t("muse.offlineBody")}
-            </p>
-          </div>
-        </div>
+        </p>
       </div>
 
       {loadError ? (
@@ -239,7 +234,7 @@ export function MuseChat({
         </p>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[1.5fr_1fr]">
         <section className="card flex h-full min-h-0 flex-col overflow-hidden">
           <div className="flex items-center gap-3 border-b border-stone-200 px-5 py-3.5 dark:border-slate-800">
             <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
@@ -255,7 +250,7 @@ export function MuseChat({
 
           <div
             ref={scrollRef}
-            className="flex-1 space-y-5 overflow-y-auto bg-stone-50/60 px-4 py-5 dark:bg-slate-950/30 sm:px-5"
+            className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-stone-50/60 px-4 py-5 dark:bg-slate-950/30 sm:px-5"
             aria-live="polite"
           >
             {messages.length === 0 ? (

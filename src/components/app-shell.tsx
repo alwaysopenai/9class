@@ -216,6 +216,9 @@ export function AppShell({
   const pathname = usePathname();
   const { dir, t } = useI18n();
   const [open, setOpen] = useState(false);
+  // Chat is a full-screen surface like WhatsApp Web: it uses the whole
+  // width with only a small margin, instead of the reading column.
+  const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
 
   useEffect(() => {
     setOpen(false);
@@ -291,7 +294,13 @@ export function AppShell({
 
       <div className={dir === "rtl" ? "lg:pr-64" : "lg:pl-64"}>
         <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-stone-50/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
-          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <div
+            className={`mx-auto flex h-16 items-center gap-3 ${
+              isChat
+                ? "w-full max-w-none px-3 sm:px-4 lg:px-6"
+                : "max-w-6xl px-4 sm:px-6 lg:px-8"
+            }`}
+          >
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -326,7 +335,13 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main
+          className={
+            isChat
+              ? "w-full px-3 py-3 sm:px-4 sm:py-4 lg:px-6"
+              : "mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+          }
+        >
           {children}
         </main>
       </div>

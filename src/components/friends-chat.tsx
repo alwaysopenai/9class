@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   Loader2,
   MapPin,
+  MessageCircle,
   Mic,
   MoreVertical,
   Paperclip,
@@ -25,7 +26,6 @@ import {
   Square,
   Sticker,
   Trash2,
-  Users,
   Video,
   X,
 } from "lucide-react";
@@ -40,7 +40,6 @@ import {
 } from "react";
 import { Avatar } from "@/components/avatar";
 import { useI18n } from "@/components/i18n-provider";
-import { PageHeader } from "@/components/page-header";
 import {
   PromptPicker,
   applyPrompt,
@@ -1554,25 +1553,23 @@ export function FriendsChatPanel({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <PageHeader
-        title={t("chat.friendsTitle")}
-        subtitle={t("chat.friendsSubtitle")}
-        eyebrow={t("nav.chat")}
-        action={
-          <div className="flex items-center gap-2">
-            {totalUnread > 0 ? (
-              <span className="badge-amber">
-                {t("chat.unreadCount", { count: totalUnread })}
-              </span>
-            ) : null}
-            <Link href="/prompts" className="btn-secondary btn-sm">
-              <Sparkles className="h-3.5 w-3.5" />
-              {t("chat.prompts")}
-            </Link>
-          </div>
-        }
-      />
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      {/* Compact toolbar instead of a big page heading, so the
+          conversation gets the height (WhatsApp-style). */}
+      <div className="flex shrink-0 items-center gap-2">
+        <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
+          {t("chat.friendsTitle")}
+        </h1>
+        {totalUnread > 0 ? (
+          <span className="badge-amber">
+            {t("chat.unreadCount", { count: totalUnread })}
+          </span>
+        ) : null}
+        <Link href="/prompts" className="btn-secondary btn-sm ms-auto">
+          <Sparkles className="h-3.5 w-3.5" />
+          {t("chat.prompts")}
+        </Link>
+      </div>
 
       {!dbReady ? (
         <p className="notice-danger flex items-start gap-2">
@@ -1593,7 +1590,7 @@ export function FriendsChatPanel({
         </p>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[20rem_1fr]">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[20rem_1fr]">
         <aside
           className={`card flex h-full min-h-0 flex-col overflow-hidden ${
             activeId ? "hidden lg:flex" : "flex"
@@ -1688,40 +1685,50 @@ export function FriendsChatPanel({
                 <ul className="space-y-1">
                   {filteredDirectory.map((profile) => (
                     <li key={profile.id}>
-                      <button
-                        type="button"
-                        onClick={() => void startChat(profile)}
-                        disabled={startingId === profile.id}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-start transition hover:bg-stone-50 disabled:opacity-60 dark:hover:bg-slate-800/60"
-                      >
-                        <span className="relative">
-                          <Avatar
-                            name={profile.display_name}
-                            url={profile.avatar_url}
-                            size={34}
-                          />
-                          {isOnline(profile) ? (
-                            <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
-                          ) : null}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-slate-700 dark:text-slate-200">
-                            {profile.display_name}
+                      <div className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 transition hover:bg-stone-50 dark:hover:bg-slate-800/60">
+                        <Link
+                          href={`/profile/${profile.id}`}
+                          className="flex min-w-0 flex-1 items-center gap-2.5"
+                          aria-label={`${t("profile.viewProfile")}: ${profile.display_name}`}
+                        >
+                          <span className="relative">
+                            <Avatar
+                              name={profile.display_name}
+                              url={profile.avatar_url}
+                              size={34}
+                            />
+                            {isOnline(profile) ? (
+                              <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                            ) : null}
                           </span>
-                          <span className="block text-[11px] text-slate-400">
-                            {isOnline(profile)
-                              ? t("chat.online")
-                              : profile.last_seen_at
-                                ? lastSeenLabel(profile.last_seen_at)
-                                : t("chat.startChat")}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-slate-700 dark:text-slate-200">
+                              {profile.display_name}
+                            </span>
+                            <span className="block text-[11px] text-slate-400">
+                              {isOnline(profile)
+                                ? t("chat.online")
+                                : profile.last_seen_at
+                                  ? lastSeenLabel(profile.last_seen_at)
+                                  : t("chat.startChat")}
+                            </span>
                           </span>
-                        </span>
-                        {startingId === profile.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
-                        ) : (
-                          <Users className="h-3.5 w-3.5 text-slate-300" />
-                        )}
-                      </button>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => void startChat(profile)}
+                          disabled={startingId === profile.id}
+                          className="btn-ghost h-8 w-8 shrink-0 !p-0 disabled:opacity-60"
+                          aria-label={t("chat.startChat")}
+                          title={t("chat.startChat")}
+                        >
+                          {startingId === profile.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
+                          ) : (
+                            <MessageCircle className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -1750,35 +1757,41 @@ export function FriendsChatPanel({
                 >
                   <ArrowLeft className="h-4 w-4 flip-rtl" />
                 </button>
-                <span className="relative">
-                  <Avatar
-                    name={activePeer.display_name}
-                    url={activePeer.avatar_url}
-                    size={40}
-                  />
-                  {isOnline(activePeer) ? (
-                    <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
-                  ) : null}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                    {activePeer.display_name}
-                  </p>
-                  <p
-                    className={`truncate text-xs ${
-                      isOnline(activePeer)
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-slate-400"
-                    }`}
-                    title={t("chat.presenceNote")}
-                  >
-                    {isOnline(activePeer)
-                      ? t("chat.online")
-                      : activePeer.last_seen_at
-                        ? lastSeenLabel(activePeer.last_seen_at)
-                        : t("chat.offline")}
-                  </p>
-                </div>
+                <Link
+                  href={`/profile/${activePeer.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3"
+                  aria-label={`${t("profile.viewProfile")}: ${activePeer.display_name}`}
+                >
+                  <span className="relative">
+                    <Avatar
+                      name={activePeer.display_name}
+                      url={activePeer.avatar_url}
+                      size={40}
+                    />
+                    {isOnline(activePeer) ? (
+                      <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                    ) : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      {activePeer.display_name}
+                    </span>
+                    <span
+                      className={`block truncate text-xs ${
+                        isOnline(activePeer)
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-slate-400"
+                      }`}
+                      title={t("chat.presenceNote")}
+                    >
+                      {isOnline(activePeer)
+                        ? t("chat.online")
+                        : activePeer.last_seen_at
+                          ? lastSeenLabel(activePeer.last_seen_at)
+                          : t("chat.offline")}
+                    </span>
+                  </span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => {

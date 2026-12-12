@@ -354,19 +354,25 @@ export default async function AdminPage() {
             <ul className="divide-y divide-stone-200 dark:divide-slate-800">
               {users.map((user) => (
                 <li key={user.id} className="flex items-center gap-3 px-5 py-3">
-                  <Avatar
-                    name={user.display_name}
-                    url={user.avatar_url}
-                    size={34}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {user.display_name}
-                    </p>
-                    <p className="truncate text-xs text-slate-400">
-                      {user.email ?? "—"}
-                    </p>
-                  </div>
+                  <Link
+                    href={`/profile/${user.id}`}
+                    className="flex min-w-0 flex-1 items-center gap-3"
+                    aria-label={`${t("profile.viewProfile")}: ${user.display_name}`}
+                  >
+                    <Avatar
+                      name={user.display_name}
+                      url={user.avatar_url}
+                      size={34}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        {user.display_name}
+                      </span>
+                      <span className="block truncate text-xs text-slate-400">
+                        {user.email ?? "—"}
+                      </span>
+                    </span>
+                  </Link>
                   <div className="shrink-0 text-end">
                     <span
                       className={

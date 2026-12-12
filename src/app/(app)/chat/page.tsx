@@ -106,11 +106,12 @@ export default async function ChatPage({
     (chapter) => chapter.status === "loaded",
   ) as ChapterOption[];
 
-  // The chat view fills the screen: the page itself never scrolls while
-  // chatting, only the messages area scrolls. Header (4rem) + main padding
-  // (3rem mobile, 4rem from sm up) are subtracted from the viewport height.
+  // The chat view fills the screen like WhatsApp Web: the page itself
+  // never scrolls while chatting, only the messages area scrolls.
+  // Header (4rem) + main padding (1.5rem mobile, 2rem from sm up) are
+  // subtracted from the viewport height.
   return (
-    <div className="h-[calc(100dvh-7rem)] overflow-hidden sm:h-[calc(100dvh-8rem)]">
+    <div className="h-[calc(100dvh-5.5rem)] overflow-hidden sm:h-[calc(100dvh-6rem)]">
       <ChatTabs
         userId={user.id}
         displayName={profile.display_name}
