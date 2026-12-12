@@ -33,9 +33,15 @@ export async function updateSession(request: NextRequest): Promise<{
     },
   });
 
+  // Redirect gating only, so read the session from the cookie instead
+  // of calling the auth server in Sydney on every navigation and
+  // prefetch. An expired access token is refreshed here (and the new
+  // cookies written above); a missing/invalid session still redirects
+  // to /login. Real authorisation is unchanged: every page and API
+  // route verifies the user server-side via getSessionContext().
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  return { response, user };
+  return { response, user: session?.user ?? null };
 }

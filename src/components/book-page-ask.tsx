@@ -7,7 +7,7 @@ import {
   PHYSICS_PDF_URL,
   getPhysicsPageImageUrl,
   getPhysicsPdfPageUrl,
-} from "@/lib/book-pages";
+} from "@/lib/book-pages-client";
 
 /**
  * "Ask AI by page" for the Physics book (v1, English UI).

@@ -1607,7 +1607,7 @@ export function FriendsChatPanel({
             </label>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <section className="p-2">
               <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                 {t("chat.conversations")}
@@ -1840,7 +1840,7 @@ export function FriendsChatPanel({
 
               <div
                 ref={scrollRef}
-                className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-stone-50/60 px-3 py-4 dark:bg-slate-950/30 sm:px-4"
+                className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-stone-50/60 px-3 py-4 dark:bg-slate-950/30 sm:px-4"
               >
                 {loading ? (
                   <p className="flex items-center gap-2 text-xs text-slate-400">

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createAdminClient } from "./supabase/admin";
 import { isSupabaseConfigured } from "./supabase/env";
@@ -24,7 +25,11 @@ function fallbackName(user: User): string {
  * Returns the signed-in user with a real profile row.
  * The only way to become admin is to match ADMIN_EMAIL on the server.
  */
-export async function getSessionContext(): Promise<SessionContext | null> {
+// cache() dedupes this within one request: the app layout and the page
+// both ask for the session, but the auth check + profile read (round
+// trips to the database in Sydney) now happen only once per navigation.
+export const getSessionContext = cache(
+  async (): Promise<SessionContext | null> => {
   if (!isSupabaseConfigured()) return null;
   const supabase = await createClient();
   const {
@@ -95,12 +100,13 @@ export async function getSessionContext(): Promise<SessionContext | null> {
       ? { ...profile, role: "student" as const }
       : profile;
 
-  return {
-    supabase,
-    user,
-    profile: effectiveProfile as Profile,
-  };
-}
+    return {
+      supabase,
+      user,
+      profile: effectiveProfile as Profile,
+    };
+  },
+);
 
 export async function getAdminContext(): Promise<SessionContext | null> {
   const context = await getSessionContext();

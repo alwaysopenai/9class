@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { ChapterView } from "@/components/chapter-view";
 import { getSessionContext } from "@/lib/auth";
+import { getChapter } from "@/lib/catalog";
 import { isGeminiConfigured } from "@/lib/supabase/env";
-import type { Chapter, ChapterProgress } from "@/lib/types";
+import type { ChapterProgress } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -19,16 +20,11 @@ export default async function ChapterPage({
   if (!context) redirect("/login");
   const { supabase, user } = context;
 
-  const { data: chapterData } = await supabase
-    .from("chapters")
-    .select("*")
-    .eq("subject_slug", subject)
-    .eq("chapter_no", chapterNo)
-    .maybeSingle();
+  // Chapter text is shared and cached (see lib/catalog); only the
+  // student's own progress below is read fresh.
+  const chapter = await getChapter(supabase, subject, chapterNo);
 
-  if (!chapterData) notFound();
-
-  const chapter = chapterData as Chapter;
+  if (!chapter) notFound();
   const { data: progressData } = await supabase
     .from("chapter_progress")
     .select("status")

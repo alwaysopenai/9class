@@ -241,7 +241,7 @@ export function MuseChat({
 
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-stone-50/60 px-4 py-5 dark:bg-slate-950/30 sm:px-5"
+            className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain bg-stone-50/60 px-4 py-5 dark:bg-slate-950/30 sm:px-5"
             aria-live="polite"
           >
             {messages.length === 0 ? (

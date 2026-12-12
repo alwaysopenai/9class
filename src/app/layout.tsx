@@ -44,6 +44,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  // The on-screen keyboard shrinks the layout viewport instead of
+  // overlaying it, so the chat composer stays pinned above the
+  // keyboard and the browser never scrolls the page to reveal it.
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fafaf9" },
     { media: "(prefers-color-scheme: dark)", color: "#020617" },

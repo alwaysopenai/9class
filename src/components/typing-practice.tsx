@@ -6,15 +6,24 @@ import { Keyboard, Play } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { useI18n } from "@/components/i18n-provider";
-import { countWords, formatDateTime } from "@/lib/i18n";
-import { cleanTypingText } from "@/lib/typing-text";
-import type { TypingPassage, TypingResult } from "@/lib/types";
+import { formatDateTime } from "@/lib/i18n";
+import type { TypingResult } from "@/lib/types";
+
+export interface TypingPassagePreview {
+  id: string;
+  subject: string;
+  chapter_no: number;
+  chapter_title: string;
+  preview: string;
+  words: number;
+  chars: number;
+}
 
 export function TypingPractice({
   passages,
   initialHistory,
 }: {
-  passages: TypingPassage[];
+  passages: TypingPassagePreview[];
   initialHistory: TypingResult[];
   userId: string;
 }) {
@@ -54,9 +63,7 @@ export function TypingPractice({
     );
   }
 
-  const cleanText = cleanTypingText(passage.text);
-  const preview =
-    cleanText.length > 420 ? `${cleanText.slice(0, 420)}…` : cleanText;
+  const preview = passage.preview;
 
   return (
     <div className="space-y-6">
@@ -87,8 +94,8 @@ export function TypingPractice({
               </select>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t("typing.words", { count: countWords(cleanText) })} ·{" "}
-              {cleanText.length} {t("common.chars")}
+              {t("typing.words", { count: passage.words })} · {passage.chars}{" "}
+              {t("common.chars")}
             </p>
           </div>
 

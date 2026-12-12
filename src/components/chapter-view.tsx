@@ -16,7 +16,15 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
-import { Markdown } from "@/components/markdown";
+import dynamic from "next/dynamic";
+
+// Markdown rendering (react-markdown) is only needed for the AI
+// summary/questions after a tap, so it loads lazily instead of
+// weighing down the chapter page's first load.
+const Markdown = dynamic(
+  () => import("@/components/markdown").then((mod) => mod.Markdown),
+  { ssr: false },
+);
 import { useI18n } from "@/components/i18n-provider";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { countWords, type TranslationKey } from "@/lib/i18n";

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   BookMarked,
@@ -68,11 +68,15 @@ function NavLink({
   onClick?: () => void;
 }) {
   const { t } = useI18n();
+  const router = useRouter();
   const Icon = item.icon;
   return (
     <Link
       href={item.href}
       onClick={onClick}
+      // Start loading the page the moment a finger touches the link,
+      // so it is already on its way before the tap completes.
+      onPointerDown={() => router.prefetch(item.href)}
       className={`nav-link ${active ? "nav-link-active" : ""}`}
     >
       <Icon className="h-[18px] w-[18px] shrink-0" />
@@ -225,6 +229,33 @@ export function AppShell({
     setOpen(false);
   }, [pathname]);
 
+  // Chat is a fixed full-screen surface: lock the page itself so it
+  // can never scroll, shift or float on mobile (address bar showing
+  // or hiding, keyboard opening, pull-to-refresh). Only the messages
+  // area inside the chat scrolls. Restored on leaving the route.
+  useEffect(() => {
+    if (!isChat) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prev = {
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverscroll: body.style.overscrollBehavior,
+    };
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+    window.scrollTo(0, 0);
+    return () => {
+      html.style.overflow = prev.htmlOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+    };
+  }, [isChat]);
+
   // App-wide presence heartbeat. Friends chat reads last_seen_at and treats a
   // user as online only when it is less than two minutes old.
   useEffect(() => {
@@ -254,7 +285,13 @@ export function AppShell({
 
   return (
     <QuranPlayerProvider>
-    <div className="min-h-screen bg-stone-50 dark:bg-slate-950">
+    <div
+      className={
+        isChat
+          ? "fixed inset-0 flex flex-col overflow-hidden bg-stone-50 dark:bg-slate-950"
+          : "min-h-screen bg-stone-50 dark:bg-slate-950"
+      }
+    >
       <PreferenceSync locale={profile.locale} theme={profile.theme} />
       <aside
         className={`fixed inset-y-0 z-40 w-64 border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900 ${
@@ -298,10 +335,18 @@ export function AppShell({
 
       <div
         className={
-          isChat ? "" : dir === "rtl" ? "lg:pr-64" : "lg:pl-64"
+          isChat
+            ? "flex min-h-0 flex-1 flex-col"
+            : dir === "rtl"
+              ? "lg:pr-64"
+              : "lg:pl-64"
         }
       >
-        <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-stone-50/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
+        <header
+          className={`z-30 border-b border-stone-200/80 bg-stone-50/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85 ${
+            isChat ? "shrink-0" : "sticky top-0"
+          }`}
+        >
           <div
             className={`mx-auto flex items-center gap-3 ${
               isChat
@@ -346,7 +391,7 @@ export function AppShell({
         <main
           className={
             isChat
-              ? "w-full p-0"
+              ? "min-h-0 w-full flex-1 p-0"
               : "mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
           }
         >

@@ -421,7 +421,7 @@ export function GeminiChatPanel({
               <MessageSquarePlus className="h-4 w-4" />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
             {chats.length === 0 ? (
               <p className="px-2 py-4 text-xs leading-5 text-slate-400">
                 {t("chat.geminiEmptyList")}
@@ -518,7 +518,7 @@ export function GeminiChatPanel({
 
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-stone-50/60 px-4 py-4 dark:bg-slate-950/30"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-stone-50/60 px-4 py-4 dark:bg-slate-950/30"
           >
             {loading ? (
               <p className="flex items-center gap-2 text-xs text-slate-400">
