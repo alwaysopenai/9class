@@ -68,11 +68,11 @@ export function ChatTabs({
   const [friendsUnread, setFriendsUnread] = useState(0);
 
   return (
-    <div>
+    <div className="flex h-full min-h-0 flex-col">
       <div
         role="tablist"
         aria-label={t("nav.chat")}
-        className="flex flex-wrap gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+        className="flex shrink-0 flex-wrap gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         {TABS.map((item) => {
           const Icon = item.icon;
@@ -114,7 +114,7 @@ export function ChatTabs({
         id="chat-panel-friends"
         role="tabpanel"
         aria-labelledby="chat-tab-friends"
-        className={tab === "friends" ? "mt-5" : "hidden"}
+        className={tab === "friends" ? "mt-4 min-h-0 flex-1" : "hidden"}
       >
         <FriendsChatPanel
           userId={userId}
@@ -131,7 +131,7 @@ export function ChatTabs({
         id="chat-panel-gemini"
         role="tabpanel"
         aria-labelledby="chat-tab-gemini"
-        className={tab === "gemini" ? "mt-5" : "hidden"}
+        className={tab === "gemini" ? "mt-4 min-h-0 flex-1" : "hidden"}
       >
         <GeminiChatPanel
           userId={userId}
@@ -148,7 +148,7 @@ export function ChatTabs({
         id="chat-panel-muse"
         role="tabpanel"
         aria-labelledby="chat-tab-muse"
-        className={tab === "muse" ? "mt-5" : "hidden"}
+        className={tab === "muse" ? "mt-4 min-h-0 flex-1" : "hidden"}
       >
         <MuseChat
           userId={userId}

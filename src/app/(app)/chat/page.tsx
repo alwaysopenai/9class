@@ -106,23 +106,28 @@ export default async function ChatPage({
     (chapter) => chapter.status === "loaded",
   ) as ChapterOption[];
 
+  // The chat view fills the screen: the page itself never scrolls while
+  // chatting, only the messages area scrolls. Header (4rem) + main padding
+  // (3rem mobile, 4rem from sm up) are subtracted from the viewport height.
   return (
-    <ChatTabs
-      userId={user.id}
-      displayName={profile.display_name}
-      englishLevel={profile.english_level}
-      initialDirectory={initialDirectory}
-      friendsReady={!isMissingChatSchema(directoryResult.error)}
-      tenorConfigured={isTenorConfigured()}
-      initialGeminiChats={initialGeminiChats}
-      geminiReady={!isMissingChatSchema(geminiChatsResult.error)}
-      geminiConfigured={isGeminiConfigured()}
-      chapters={chapters}
-      initialMessages={initialMessages}
-      initialRequests={initialRequests}
-      initialReplies={initialReplies}
-      initialTab={initialTab}
-      initialPage={initialPage}
-    />
+    <div className="h-[calc(100dvh-7rem)] overflow-hidden sm:h-[calc(100dvh-8rem)]">
+      <ChatTabs
+        userId={user.id}
+        displayName={profile.display_name}
+        englishLevel={profile.english_level}
+        initialDirectory={initialDirectory}
+        friendsReady={!isMissingChatSchema(directoryResult.error)}
+        tenorConfigured={isTenorConfigured()}
+        initialGeminiChats={initialGeminiChats}
+        geminiReady={!isMissingChatSchema(geminiChatsResult.error)}
+        geminiConfigured={isGeminiConfigured()}
+        chapters={chapters}
+        initialMessages={initialMessages}
+        initialRequests={initialRequests}
+        initialReplies={initialReplies}
+        initialTab={initialTab}
+        initialPage={initialPage}
+      />
+    </div>
   );
 }

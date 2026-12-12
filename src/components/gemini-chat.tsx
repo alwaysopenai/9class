@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowLeft,
   BookOpen,
   CheckCheck,
   ExternalLink,
@@ -366,7 +367,7 @@ export function GeminiChatPanel({
   const activeChapter = chapters.find((chapter) => chapter.id === chapterId);
 
   return (
-    <div className="space-y-6">
+    <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
         title={t("chat.geminiTitle")}
         subtitle={t("chat.geminiSubtitle")}
@@ -377,7 +378,7 @@ export function GeminiChatPanel({
           </span>
         }
       />
-      <div className="space-y-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
       {!ready ? (
         <p className="notice-danger flex items-start gap-2">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -400,8 +401,12 @@ export function GeminiChatPanel({
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
-        <aside className="card flex max-h-[70vh] flex-col overflow-hidden">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[17rem_1fr]">
+        <aside
+          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
+            activeId ? "hidden lg:flex" : "flex"
+          }`}
+        >
           <div className="flex items-center justify-between gap-2 border-b border-stone-200 px-3 py-2.5 dark:border-slate-800">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
               {t("chat.geminiChats")}
@@ -462,8 +467,20 @@ export function GeminiChatPanel({
           </div>
         </aside>
 
-        <section className="card flex min-h-[36rem] flex-col overflow-hidden">
+        <section
+          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
+            activeId ? "flex" : "hidden lg:flex"
+          }`}
+        >
           <div className="flex flex-wrap items-center gap-3 border-b border-stone-200 px-4 py-3 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setActiveId(null)}
+              className="btn-ghost h-8 w-8 !p-0 lg:hidden"
+              aria-label={t("common.back")}
+            >
+              <ArrowLeft className="h-4 w-4 flip-rtl" />
+            </button>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
               <Sparkles className="h-5 w-5" />
             </span>
@@ -511,7 +528,7 @@ export function GeminiChatPanel({
             ) : null}
 
             {!loading && messages.length === 0 ? (
-              <div className="flex h-full min-h-[18rem] flex-col items-center justify-center text-center">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
                 <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                   <Sparkles className="h-7 w-7" />
                 </span>
@@ -554,7 +571,7 @@ export function GeminiChatPanel({
                     >
                       {new Date(message.created_at).toLocaleTimeString(
                         locale === "ur" ? "ur-PK" : "en-PK",
-                        { hour: "2-digit", minute: "2-digit" },
+                        { hour: "2-digit", minute: "2-digit", hour12: true },
                       )}
                       {!mine && message.id.startsWith("answer-") ? (
                         <AlertCircle className="h-3 w-3" />

@@ -179,7 +179,7 @@ export function MuseChat({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
         title={t("muse.title")}
         subtitle={t("muse.subtitle")}
@@ -239,8 +239,8 @@ export function MuseChat({
         </p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <section className="card flex min-h-[32rem] flex-col overflow-hidden">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <section className="card flex h-full min-h-0 flex-col overflow-hidden">
           <div className="flex items-center gap-3 border-b border-stone-200 px-5 py-3.5 dark:border-slate-800">
             <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
               <MessageCircle className="h-[18px] w-[18px]" />
@@ -386,7 +386,7 @@ export function MuseChat({
           </form>
         </section>
 
-        <aside className="space-y-4">
+        <aside className="hidden min-h-0 space-y-4 overflow-y-auto lg:block">
           <section className="card p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
               <Clock3 className="h-[18px] w-[18px]" />

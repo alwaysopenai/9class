@@ -77,6 +77,7 @@ export function formatDateTime(value: string | Date, locale: Locale): string {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    hour12: true,
   }).format(date);
 }
 

@@ -181,7 +181,7 @@ export function FriendsChatPanel({
   const [dbReady, setDbReady] = useState(ready);
   const [directory, setDirectory] = useState<ChatProfile[]>(() =>
     [...initialDirectory].sort((a, b) =>
-      a.display_name.localeCompare(b.display_name),
+      (a.display_name ?? "").localeCompare(b.display_name ?? ""),
     ),
   );
   const [summaries, setSummaries] = useState<ChatSummary[]>([]);
@@ -203,6 +203,8 @@ export function FriendsChatPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [peopleQuery, setPeopleQuery] = useState("");
+  const [serverResults, setServerResults] = useState<ChatProfile[]>([]);
+  const [serverSearchFailed, setServerSearchFailed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [panel, setPanel] = useState<"emoji" | "stickers" | "gif" | null>(null);
@@ -537,6 +539,38 @@ export function FriendsChatPanel({
     };
   }, [dbReady, loadDirectory]);
 
+  // Server-side name search: finds a classmate even if the loaded
+  // directory is stale. Falls back silently to the local list when the
+  // search function has not been added to the database yet.
+  useEffect(() => {
+    const query = peopleQuery.trim();
+    if (query.length < 2) {
+      setServerResults([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const supabase = getBrowserSupabase();
+          const { data, error: searchError } = await supabase.rpc(
+            "search_chat_profiles",
+            { p_query: query },
+          );
+          if (searchError) {
+            if (isMissingChatSchema(searchError)) {
+              setServerSearchFailed(true);
+            }
+            return;
+          }
+          setServerResults((data ?? []) as ChatProfile[]);
+        } catch {
+          // Local filtering keeps working.
+        }
+      })();
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [peopleQuery]);
+
   useEffect(() => {
     if (!dbReady) return;
     let supabase;
@@ -688,11 +722,18 @@ export function FriendsChatPanel({
 
   const filteredDirectory = useMemo(() => {
     const query = peopleQuery.trim().toLowerCase();
-    if (!query) return directory;
-    return directory.filter((profile) =>
-      profile.display_name.toLowerCase().includes(query),
+    const merged = new Map<string, ChatProfile>();
+    for (const profile of [...directory, ...serverResults]) {
+      if (profile?.id) merged.set(profile.id, profile);
+    }
+    const all = Array.from(merged.values()).sort((a, b) =>
+      (a.display_name ?? "").localeCompare(b.display_name ?? ""),
     );
-  }, [directory, peopleQuery]);
+    if (!query) return all;
+    return all.filter((profile) =>
+      (profile.display_name ?? "").toLowerCase().includes(query),
+    );
+  }, [directory, peopleQuery, serverResults]);
 
   const visibleMessages = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -751,6 +792,7 @@ export function FriendsChatPanel({
       return date.toLocaleTimeString(locale === "ur" ? "ur-PK" : "en-PK", {
         hour: "2-digit",
         minute: "2-digit",
+        hour12: true,
       });
     }
     return date.toLocaleDateString(locale === "ur" ? "ur-PK" : "en-PK", {
@@ -782,7 +824,23 @@ export function FriendsChatPanel({
   function timeOfDay(value: string): string {
     return new Date(value).toLocaleTimeString(
       locale === "ur" ? "ur-PK" : "en-PK",
-      { hour: "2-digit", minute: "2-digit" },
+      { hour: "2-digit", minute: "2-digit", hour12: true },
+    );
+  }
+
+  // "Last seen 9:41 PM" today, "Last seen 11 Dec, 9:41 PM" on older days.
+  function lastSeenLabel(value: string | null): string {
+    if (!value) return "";
+    const date = new Date(value);
+    const today = new Date();
+    const sameDay =
+      date.getFullYear() === today.getFullYear() &&
+      date.getMonth() === today.getMonth() &&
+      date.getDate() === today.getDate();
+    const time = timeOfDay(value);
+    return t(
+      "chat.lastSeen",
+      { time: sameDay ? time : `${formatDate(date, locale)}, ${time}` },
     );
   }
 
@@ -1496,7 +1554,7 @@ export function FriendsChatPanel({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
         title={t("chat.friendsTitle")}
         subtitle={t("chat.friendsSubtitle")}
@@ -1535,9 +1593,9 @@ export function FriendsChatPanel({
         </p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[20rem_1fr]">
         <aside
-          className={`card max-h-[72vh] min-h-[30rem] flex-col overflow-hidden ${
+          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
             activeId ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -1620,7 +1678,7 @@ export function FriendsChatPanel({
 
             <section className="border-t border-stone-100 p-2 dark:border-slate-800">
               <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                {t("chat.classmates")}
+                {t("chat.classmates")} · {directory.length}
               </p>
               {filteredDirectory.length === 0 ? (
                 <p className="px-2 py-2 text-xs leading-5 text-slate-400">
@@ -1653,7 +1711,9 @@ export function FriendsChatPanel({
                           <span className="block text-[11px] text-slate-400">
                             {isOnline(profile)
                               ? t("chat.online")
-                              : t("chat.startChat")}
+                              : profile.last_seen_at
+                                ? lastSeenLabel(profile.last_seen_at)
+                                : t("chat.startChat")}
                           </span>
                         </span>
                         {startingId === profile.id ? (
@@ -1667,11 +1727,15 @@ export function FriendsChatPanel({
                 </ul>
               )}
             </section>
+
+            <p className="px-3 pb-3 pt-1 text-[11px] leading-5 text-slate-400">
+              {t("chat.findFriendHint")}
+            </p>
           </div>
         </aside>
 
         <section
-          className={`card min-h-[36rem] flex-col overflow-hidden ${
+          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
             activeId ? "flex" : "hidden lg:flex"
           }`}
         >
@@ -1711,9 +1775,7 @@ export function FriendsChatPanel({
                     {isOnline(activePeer)
                       ? t("chat.online")
                       : activePeer.last_seen_at
-                        ? t("chat.lastSeen", {
-                            time: timeOfDay(activePeer.last_seen_at),
-                          })
+                        ? lastSeenLabel(activePeer.last_seen_at)
                         : t("chat.offline")}
                   </p>
                 </div>
@@ -2410,7 +2472,7 @@ export function FriendsChatPanel({
               )}
             </>
           ) : (
-            <div className="flex h-full min-h-[36rem] flex-col items-center justify-center px-6 text-center">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
               <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                 <MessageCircleIcon />
               </span>
