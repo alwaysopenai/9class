@@ -265,7 +265,7 @@ export function AppShell({
       </aside>
 
       {open ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50">
           <button
             type="button"
             className="absolute inset-0 bg-slate-950/45 backdrop-blur-sm"
