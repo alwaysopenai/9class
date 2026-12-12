@@ -4,9 +4,10 @@ import { ArrowRight, ClipboardCheck } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { getSessionContext } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
 import { formatDate, type TranslationKey } from "@/lib/i18n";
 import { getTranslator } from "@/lib/server-i18n";
-import type { Chapter, TestRow } from "@/lib/types";
+import type { TestRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -24,14 +25,16 @@ export default async function TestsPage() {
   const { supabase, user } = context;
   const { locale, t } = await getTranslator();
 
-  const [testsResult, chaptersResult] = await Promise.all([
+  // The user's own tests are always read fresh; the chapters list comes
+  // from the cached shared catalog (see lib/catalog).
+  const [testsResult, catalog] = await Promise.all([
     supabase
       .from("tests")
       .select("id, chapter_id, subject_slug, status, score, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(50),
-    supabase.from("chapters").select("id, chapter_no, title"),
+    getCatalog(supabase),
   ]);
 
   const tests = (testsResult.data ?? []) as Array<
@@ -41,10 +44,7 @@ export default async function TestsPage() {
     >
   >;
   const chapterMap = new Map(
-    ((chaptersResult.data ?? []) as Pick<
-      Chapter,
-      "id" | "chapter_no" | "title"
-    >[]).map((chapter) => [chapter.id, chapter]),
+    catalog.chapters.map((chapter) => [chapter.id, chapter]),
   );
 
   return (

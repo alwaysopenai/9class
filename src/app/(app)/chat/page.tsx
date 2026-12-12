@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { ChatTabs } from "@/components/chat-tabs";
 import { getSessionContext } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
 import {
   PHYSICS_PAGE_MAX,
   PHYSICS_PAGE_MIN,
@@ -59,7 +60,7 @@ export default async function ChatPage({
     requestsResult,
     directoryResult,
     geminiChatsResult,
-    chaptersResult,
+    catalog,
   ] = await Promise.all([
     supabase
       .from("chat_messages")
@@ -80,12 +81,9 @@ export default async function ChatPage({
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false })
       .limit(60),
-    supabase
-      .from("chapters")
-      .select("id, title, subject_slug, chapter_no")
-      .eq("status", "loaded")
-      .order("subject_slug", { ascending: true })
-      .order("chapter_no", { ascending: true }),
+    // The chapters list comes from the cached shared catalog
+    // (see lib/catalog); messages, requests and chats stay fresh.
+    getCatalog(supabase),
   ]);
 
   const initialMessages = (messagesResult.data ?? []) as ChatMessage[];
@@ -104,7 +102,9 @@ export default async function ChatPage({
 
   const initialDirectory = (directoryResult.data ?? []) as ChatProfile[];
   const initialGeminiChats = (geminiChatsResult.data ?? []) as GeminiChat[];
-  const chapters = (chaptersResult.data ?? []) as ChapterOption[];
+  const chapters = catalog.chapters.filter(
+    (chapter) => chapter.status === "loaded",
+  ) as ChapterOption[];
 
   return (
     <ChatTabs

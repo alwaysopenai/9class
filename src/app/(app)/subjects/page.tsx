@@ -5,10 +5,11 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SubjectIcon } from "@/components/subject-icon";
 import { getSessionContext } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
 import { SUBJECT_ACCENTS, SUBJECT_ORDER } from "@/lib/constants";
 import { getTranslator } from "@/lib/server-i18n";
 import { subjectDescKey, subjectNameKey } from "@/lib/subjects";
-import type { Chapter, ChapterProgress, Subject } from "@/lib/types";
+import type { ChapterProgress } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,10 @@ export default async function SubjectsPage() {
   const { supabase, user } = context;
   const { t } = await getTranslator();
 
-  const [subjectsResult, chaptersResult, progressResult] = await Promise.all([
-    supabase.from("subjects").select("*"),
-    supabase.from("chapters").select("id, subject_slug, status"),
+  // The shared subjects + chapters catalog is cached (see lib/catalog);
+  // only the signed-in user's own progress is read fresh here.
+  const [catalog, progressResult] = await Promise.all([
+    getCatalog(supabase),
     supabase
       .from("chapter_progress")
       .select("chapter_id, status")
@@ -28,15 +30,12 @@ export default async function SubjectsPage() {
       .eq("status", "completed"),
   ]);
 
-  const subjects = ((subjectsResult.data ?? []) as Subject[]).sort(
+  const subjects = [...catalog.subjects].sort(
     (a, b) =>
       SUBJECT_ORDER.indexOf(a.slug as (typeof SUBJECT_ORDER)[number]) -
       SUBJECT_ORDER.indexOf(b.slug as (typeof SUBJECT_ORDER)[number]),
   );
-  const chapters = (chaptersResult.data ?? []) as Pick<
-    Chapter,
-    "id" | "subject_slug" | "status"
-  >[];
+  const chapters = catalog.chapters;
   const completed = new Set(
     ((progressResult.data ?? []) as Pick<ChapterProgress, "chapter_id">[]).map(
       (row) => row.chapter_id,

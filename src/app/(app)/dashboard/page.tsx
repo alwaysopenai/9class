@@ -12,16 +12,12 @@ import {
 } from "lucide-react";
 import { SubjectIcon } from "@/components/subject-icon";
 import { getSessionContext } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
 import { SUBJECT_ORDER, SUBJECT_ACCENTS } from "@/lib/constants";
 import { formatDate } from "@/lib/i18n";
 import { getTranslator } from "@/lib/server-i18n";
 import { subjectDescKey, subjectNameKey } from "@/lib/subjects";
-import type {
-  Chapter,
-  ChapterProgress,
-  Subject,
-  TestRow,
-} from "@/lib/types";
+import type { ChapterProgress, TestRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -40,19 +36,16 @@ export default async function DashboardPage() {
   const { supabase, user, profile } = context;
   const { locale, t } = await getTranslator();
 
+  // The shared subjects + chapters catalog is cached (see lib/catalog);
+  // the user's own progress, tests and counts are always read fresh.
   const [
-    subjectsResult,
-    chaptersResult,
+    catalog,
     progressResult,
     testsResult,
     scoresResult,
     pendingResult,
   ] = await Promise.all([
-    supabase.from("subjects").select("*"),
-    supabase
-      .from("chapters")
-      .select("id, subject_slug, chapter_no, title, status")
-      .order("chapter_no"),
+    getCatalog(supabase),
     supabase
       .from("chapter_progress")
       .select("chapter_id, status, last_read_at, completed_at")
@@ -77,15 +70,16 @@ export default async function DashboardPage() {
       .eq("status", "pending"),
   ]);
 
-  const subjects = ((subjectsResult.data ?? []) as Subject[]).sort(
+  const subjects = [...catalog.subjects].sort(
     (a, b) =>
       SUBJECT_ORDER.indexOf(a.slug as (typeof SUBJECT_ORDER)[number]) -
       SUBJECT_ORDER.indexOf(b.slug as (typeof SUBJECT_ORDER)[number]),
   );
-  const chapters = (chaptersResult.data ?? []) as Pick<
-    Chapter,
-    "id" | "subject_slug" | "chapter_no" | "title" | "status"
-  >[];
+  // Keep the previous chapter_no ordering (the catalog is ordered by
+  // subject then chapter_no); the "continue" pick depends on this order.
+  const chapters = [...catalog.chapters].sort(
+    (a, b) => a.chapter_no - b.chapter_no,
+  );
   const progress = (progressResult.data ?? []) as Pick<
     ChapterProgress,
     "chapter_id" | "status" | "last_read_at" | "completed_at"

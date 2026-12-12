@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/auth";
 import { importBundledChapters } from "@/lib/import-chapters";
@@ -39,6 +40,9 @@ export async function POST(request: Request) {
       admin ?? context.supabase,
       force,
     );
+    // The subjects + chapters lists are cached (tag "catalog"); clear the
+    // cache so the newly imported chapters show up immediately.
+    revalidateTag("catalog");
     return NextResponse.json(result);
   } catch (error) {
     lastError = error instanceof Error ? error.message : "import_failed";
@@ -46,6 +50,7 @@ export async function POST(request: Request) {
   if (admin) {
     try {
       const result = await importBundledChapters(context.supabase, force);
+      revalidateTag("catalog");
       return NextResponse.json(result);
     } catch (error) {
       lastError = error instanceof Error ? error.message : "import_failed";

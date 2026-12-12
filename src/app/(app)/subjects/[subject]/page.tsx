@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { BookPageAsk } from "@/components/book-page-ask";
 import { SubjectIcon } from "@/components/subject-icon";
 import { getSessionContext } from "@/lib/auth";
+import { getCatalog } from "@/lib/catalog";
 import {
   PHYSICS_PAGE_MAX,
   PHYSICS_PAGE_MIN,
@@ -19,7 +20,7 @@ import {
 import { SUBJECT_ACCENTS } from "@/lib/constants";
 import { getTranslator } from "@/lib/server-i18n";
 import { subjectDescKey, subjectNameKey } from "@/lib/subjects";
-import type { Chapter, ChapterProgress, Subject } from "@/lib/types";
+import type { ChapterProgress } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -34,30 +35,22 @@ export default async function SubjectPage({
   const { supabase, user } = context;
   const { t } = await getTranslator();
 
-  const { data: subjectData } = await supabase
-    .from("subjects")
-    .select("*")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (!subjectData) notFound();
-  const subject = subjectData as Subject;
-
-  const [chaptersResult, progressResult] = await Promise.all([
-    supabase
-      .from("chapters")
-      .select("id, subject_slug, chapter_no, title, status")
-      .eq("subject_slug", slug)
-      .order("chapter_no"),
+  // The shared subject + chapters catalog is cached (see lib/catalog);
+  // only the signed-in user's own progress is read fresh here.
+  const [catalog, progressResult] = await Promise.all([
+    getCatalog(supabase),
     supabase
       .from("chapter_progress")
       .select("chapter_id, status, last_read_at")
       .eq("user_id", user.id),
   ]);
 
-  const chapters = (chaptersResult.data ?? []) as Pick<
-    Chapter,
-    "id" | "subject_slug" | "chapter_no" | "title" | "status"
-  >[];
+  const subject = catalog.subjects.find((row) => row.slug === slug);
+  if (!subject) notFound();
+
+  const chapters = catalog.chapters.filter(
+    (chapter) => chapter.subject_slug === slug,
+  );
   const progress = (progressResult.data ?? []) as Pick<
     ChapterProgress,
     "chapter_id" | "status" | "last_read_at"
