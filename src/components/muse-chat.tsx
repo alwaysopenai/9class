@@ -178,55 +178,10 @@ export function MuseChat({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      {/* Compact toolbar instead of a big page heading, so the
-          conversation gets the height (WhatsApp-style). */}
-      <div className="flex shrink-0 items-center gap-2">
-        <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-          {t("muse.title")}
-        </h1>
-        {pendingCount > 0 ? (
-          <span className="badge-amber">
-            {t("muse.pendingCount", { count: pendingCount })}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => reload(true)}
-          disabled={refreshing}
-          className="btn-secondary btn-sm ms-auto"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-          />
-          {t("common.refresh")}
-        </button>
-      </div>
-
-      <div
-        className={`flex shrink-0 items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 ${
-          hasReplies
-            ? "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
-            : "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
-        }`}
-      >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/70 dark:bg-slate-900/60">
-          {hasReplies ? (
-            <Wifi className="h-4 w-4" />
-          ) : (
-            <WifiOff className="h-4 w-4" />
-          )}
-        </span>
-        <p className="min-w-0 text-xs leading-5">
-          <span className="font-semibold">
-            {hasReplies ? t("muse.onlineTitle") : t("muse.offlineTitle")}
-          </span>{" "}
-          <span className="opacity-80">
-            {hasReplies ? t("muse.onlineBody") : t("muse.offlineBody")}
-          </span>
-        </p>
-      </div>
-
+    <div className="flex h-full min-h-0 flex-col">
+      {/* No page heading or banner rows: the conversation fills the
+          window like WhatsApp. Status and refresh live in the chat
+          header below. */}
       {loadError ? (
         <p className="notice-danger flex items-start gap-2">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -234,18 +189,44 @@ export function MuseChat({
         </p>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[1.5fr_1fr]">
-        <section className="card flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <section className="flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-slate-900">
           <div className="flex items-center gap-3 border-b border-stone-200 px-5 py-3.5 dark:border-slate-800">
             <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
               <MessageCircle className="h-[18px] w-[18px]" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{t("muse.title")}</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                {t("muse.title")}
+                {pendingCount > 0 ? (
+                  <span className="badge-amber">
+                    {t("muse.pendingCount", { count: pendingCount })}
+                  </span>
+                ) : null}
+              </p>
+              <p className="flex items-center gap-1 text-[11px] text-slate-400">
+                {hasReplies ? (
+                  <Wifi className="h-3 w-3 text-emerald-500" />
+                ) : (
+                  <WifiOff className="h-3 w-3 text-amber-500" />
+                )}
+                {hasReplies ? t("muse.onlineTitle") : t("muse.offlineTitle")}
+                {" · "}
                 {t("muse.systemNotice")}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => reload(true)}
+              disabled={refreshing}
+              className="btn-ghost h-8 w-8 shrink-0 !p-0"
+              aria-label={t("common.refresh")}
+              title={t("common.refresh")}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              />
+            </button>
           </div>
 
           <div
@@ -381,7 +362,7 @@ export function MuseChat({
           </form>
         </section>
 
-        <aside className="hidden min-h-0 space-y-4 overflow-y-auto lg:block">
+        <aside className="hidden min-h-0 space-y-4 overflow-y-auto border-s border-stone-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 xl:block">
           <section className="card p-5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
               <Clock3 className="h-[18px] w-[18px]" />

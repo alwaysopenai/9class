@@ -1553,23 +1553,9 @@ export function FriendsChatPanel({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      {/* Compact toolbar instead of a big page heading, so the
-          conversation gets the height (WhatsApp-style). */}
-      <div className="flex shrink-0 items-center gap-2">
-        <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-          {t("chat.friendsTitle")}
-        </h1>
-        {totalUnread > 0 ? (
-          <span className="badge-amber">
-            {t("chat.unreadCount", { count: totalUnread })}
-          </span>
-        ) : null}
-        <Link href="/prompts" className="btn-secondary btn-sm ms-auto">
-          <Sparkles className="h-3.5 w-3.5" />
-          {t("chat.prompts")}
-        </Link>
-      </div>
+    <div className="flex h-full min-h-0 flex-col">
+      {/* No page heading: the conversation fills the window like
+          WhatsApp. Unread count lives on the Friends tab itself. */}
 
       {!dbReady ? (
         <p className="notice-danger flex items-start gap-2">
@@ -1590,9 +1576,9 @@ export function FriendsChatPanel({
         </p>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[20rem_1fr]">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[20rem_1fr]">
         <aside
-          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
+          className={`flex h-full min-h-0 flex-col overflow-hidden border-e border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900 ${
             activeId ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -1742,7 +1728,7 @@ export function FriendsChatPanel({
         </aside>
 
         <section
-          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
+          className={`flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-slate-900 ${
             activeId ? "flex" : "hidden lg:flex"
           }`}
         >

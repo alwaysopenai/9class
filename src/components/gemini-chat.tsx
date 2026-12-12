@@ -366,18 +366,10 @@ export function GeminiChatPanel({
   const activeChapter = chapters.find((chapter) => chapter.id === chapterId);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      {/* Compact toolbar instead of a big page heading, so the
-          conversation gets the height (WhatsApp-style). */}
-      <div className="flex shrink-0 items-center gap-2">
-        <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-          {t("chat.geminiTitle")}
-        </h1>
-        <span className="badge-emerald ms-auto">
-          {t("chat.savedBadge")} · {englishLevel}
-        </span>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col">
+      {/* No page heading or footer note: the conversation fills the
+          window like WhatsApp. Saved badge lives in the list footer. */}
+      <div className="flex min-h-0 flex-1 flex-col">
       {!ready ? (
         <p className="notice-danger flex items-start gap-2">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -400,9 +392,9 @@ export function GeminiChatPanel({
         </div>
       ) : null}
 
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[17rem_1fr]">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[17rem_1fr]">
         <aside
-          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
+          className={`flex h-full min-h-0 flex-col overflow-hidden border-e border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900 ${
             activeId ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -467,7 +459,7 @@ export function GeminiChatPanel({
         </aside>
 
         <section
-          className={`card flex h-full min-h-0 flex-col overflow-hidden ${
+          className={`flex h-full min-h-0 flex-col overflow-hidden bg-white dark:bg-slate-900 ${
             activeId ? "flex" : "hidden lg:flex"
           }`}
         >
@@ -740,10 +732,6 @@ export function GeminiChatPanel({
         </section>
       </div>
 
-      <p className="flex items-start gap-2 text-xs leading-5 text-slate-400">
-        <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        {t("chat.geminiSubtitle")}
-      </p>
       </div>
     </div>
   );

@@ -108,10 +108,10 @@ export default async function ChatPage({
 
   // The chat view fills the screen like WhatsApp Web: the page itself
   // never scrolls while chatting, only the messages area scrolls.
-  // Header (4rem) + main padding (1.5rem mobile, 2rem from sm up) are
-  // subtracted from the viewport height.
+  // Only the slim chat header (3rem) is subtracted: the chat fills
+  // the rest of the window, WhatsApp-style, with no page padding.
   return (
-    <div className="h-[calc(100dvh-5.5rem)] overflow-hidden sm:h-[calc(100dvh-6rem)]">
+    <div className="h-[calc(100dvh-3rem)] overflow-hidden">
       <ChatTabs
         userId={user.id}
         displayName={profile.display_name}

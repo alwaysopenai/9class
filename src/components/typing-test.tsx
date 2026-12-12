@@ -74,6 +74,10 @@ export function TypingTest({
   const correctRef = useRef(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const currentCharRef = useRef<HTMLSpanElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  // How far the paragraph is shifted up inside its five-line window.
+  const [lineOffset, setLineOffset] = useState(0);
 
   useEffect(() => {
     if (!startedAt || finished) return;
@@ -85,12 +89,51 @@ export function TypingTest({
     inputRef.current?.focus();
   }, []);
 
+  // Paragraph window: about five lines are visible. As the student
+  // finishes a line, the paragraph shifts up so the current line stays
+  // near the top, finished lines disappear above and new lines appear
+  // at the bottom. The cursor is always visible; no manual scrolling.
+  const syncParagraphWindow = useCallback(() => {
+    const viewport = viewportRef.current;
+    const content = contentRef.current;
+    const current = currentCharRef.current;
+    if (!viewport || !content) return;
+    const lineHeight =
+      Number.parseFloat(window.getComputedStyle(content).lineHeight) || 36;
+    if (!current) {
+      // Finished: keep the last lines in view.
+      const max = Math.max(0, content.scrollHeight - viewport.clientHeight);
+      setLineOffset((value) => (value === max ? value : max));
+      return;
+    }
+    const lineIndex = Math.round(current.offsetTop / lineHeight);
+    // First line at the top; after that the current line sits on the
+    // second visible row, so one finished line shows above it.
+    const desiredRow = lineIndex === 0 ? 0 : 1;
+    const max = Math.max(0, content.scrollHeight - viewport.clientHeight);
+    const next = Math.min(
+      max,
+      Math.max(0, (lineIndex - desiredRow) * lineHeight),
+    );
+    setLineOffset((value) => (value === next ? value : next));
+  }, []);
+
   useEffect(() => {
-    currentCharRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: "auto",
-    });
-  }, [cursor]);
+    const frame = window.requestAnimationFrame(syncParagraphWindow);
+    return () => window.cancelAnimationFrame(frame);
+  }, [cursor, finished, syncParagraphWindow]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const observer = new ResizeObserver(() => syncParagraphWindow());
+    observer.observe(viewport);
+    window.addEventListener("resize", syncParagraphWindow);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", syncParagraphWindow);
+    };
+  }, [syncParagraphWindow]);
 
   const elapsedMs = startedAt ? Math.max(0, now - startedAt) : 0;
   const seconds = Math.max(1, Math.round(elapsedMs / 1000));
@@ -256,6 +299,7 @@ export function TypingTest({
     setNow(Date.now());
     setFinished(null);
     setError("");
+    setLineOffset(0);
     startedRef.current = null;
     finishedRef.current = false;
     savedRef.current = false;
@@ -334,15 +378,25 @@ export function TypingTest({
         </p>
       ) : null}
 
-      {/* The passage IS the input: tap it to focus, then type. */}
+      {/* The passage IS the input: tap it to focus, then type. It is a
+          wrapped paragraph in a five-line window; lines move up as the
+          student types, so there is never any sideways scrolling. */}
       <div
         role="textbox"
         aria-label={t("typing.passage")}
         tabIndex={-1}
         onClick={() => inputRef.current?.focus()}
-        className="card relative min-h-0 flex-1 cursor-text overflow-y-auto p-5 sm:p-6"
+        className="card relative shrink-0 cursor-text overflow-hidden px-5 py-4 sm:px-6"
       >
-        <div className="whitespace-pre-wrap font-mono text-base leading-8 sm:text-lg sm:leading-9">
+        <div
+          ref={viewportRef}
+          className="relative h-40 overflow-hidden sm:h-[11.25rem]"
+        >
+          <div
+            ref={contentRef}
+            className="absolute inset-x-0 top-0 whitespace-pre-wrap break-words font-mono text-base leading-8 transition-transform duration-200 ease-out sm:text-lg sm:leading-9"
+            style={{ transform: `translateY(-${lineOffset}px)` }}
+          >
           {target.split("").map((character, index) => {
             const mark = marks[index] ?? 0;
             const isCurrent = index === cursor && !finished;
@@ -362,10 +416,11 @@ export function TypingTest({
                 ref={isCurrent ? currentCharRef : undefined}
                 className={className}
               >
-                {character === " " ? "\u00a0" : character}
+                {character}
               </span>
             );
           })}
+          </div>
         </div>
         {/* Hidden input captures the keyboard (including on mobile). */}
         <input

@@ -72,7 +72,7 @@ export function ChatTabs({
       <div
         role="tablist"
         aria-label={t("nav.chat")}
-        className="flex shrink-0 flex-wrap gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+        className="flex shrink-0 flex-wrap gap-1 border-b border-stone-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
       >
         {TABS.map((item) => {
           const Icon = item.icon;
@@ -86,9 +86,9 @@ export function ChatTabs({
               aria-controls={`chat-panel-${item.id}`}
               id={`chat-tab-${item.id}`}
               onClick={() => setTab(item.id)}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition sm:flex-none ${
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold transition sm:flex-none ${
                 active
-                  ? "bg-emerald-600 text-white shadow-sm"
+                  ? "bg-emerald-600 text-white"
                   : "text-slate-500 hover:bg-stone-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
               }`}
             >
@@ -114,7 +114,7 @@ export function ChatTabs({
         id="chat-panel-friends"
         role="tabpanel"
         aria-labelledby="chat-tab-friends"
-        className={tab === "friends" ? "mt-3 min-h-0 flex-1" : "hidden"}
+        className={tab === "friends" ? "min-h-0 flex-1" : "hidden"}
       >
         <FriendsChatPanel
           userId={userId}
@@ -131,7 +131,7 @@ export function ChatTabs({
         id="chat-panel-gemini"
         role="tabpanel"
         aria-labelledby="chat-tab-gemini"
-        className={tab === "gemini" ? "mt-3 min-h-0 flex-1" : "hidden"}
+        className={tab === "gemini" ? "min-h-0 flex-1" : "hidden"}
       >
         <GeminiChatPanel
           userId={userId}
@@ -148,7 +148,7 @@ export function ChatTabs({
         id="chat-panel-muse"
         role="tabpanel"
         aria-labelledby="chat-tab-muse"
-        className={tab === "muse" ? "mt-3 min-h-0 flex-1" : "hidden"}
+        className={tab === "muse" ? "min-h-0 flex-1" : "hidden"}
       >
         <MuseChat
           userId={userId}

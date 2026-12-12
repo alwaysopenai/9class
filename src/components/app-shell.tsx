@@ -255,7 +255,9 @@ export function AppShell({
     <div className="min-h-screen bg-stone-50 dark:bg-slate-950">
       <PreferenceSync locale={profile.locale} theme={profile.theme} />
       <aside
-        className={`fixed inset-y-0 z-40 hidden w-64 border-stone-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-900 ${
+        className={`fixed inset-y-0 z-40 w-64 border-stone-200 bg-white dark:border-slate-800 dark:bg-slate-900 ${
+          isChat ? "hidden" : "hidden lg:block"
+        } ${
           dir === "rtl" ? "right-0 border-l" : "left-0 border-r"
         }`}
       >
@@ -292,24 +294,28 @@ export function AppShell({
         </div>
       ) : null}
 
-      <div className={dir === "rtl" ? "lg:pr-64" : "lg:pl-64"}>
+      <div
+        className={
+          isChat ? "" : dir === "rtl" ? "lg:pr-64" : "lg:pl-64"
+        }
+      >
         <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-stone-50/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
           <div
-            className={`mx-auto flex h-16 items-center gap-3 ${
+            className={`mx-auto flex items-center gap-3 ${
               isChat
-                ? "w-full max-w-none px-3 sm:px-4 lg:px-6"
-                : "max-w-6xl px-4 sm:px-6 lg:px-8"
+                ? "h-12 w-full max-w-none px-2 sm:px-3"
+                : "h-16 max-w-6xl px-4 sm:px-6 lg:px-8"
             }`}
           >
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="btn-ghost h-10 w-10 !p-0 lg:hidden"
+              className={`btn-ghost h-10 w-10 !p-0 ${isChat ? "" : "lg:hidden"}`}
               aria-label={t("nav.openMenu")}
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="lg:hidden">
+            <div className={isChat ? "" : "lg:hidden"}>
               <Logo withText={false} href="/dashboard" size={32} />
             </div>
             <div className="hidden items-center gap-2 text-sm text-slate-500 lg:flex dark:text-slate-400">
@@ -338,7 +344,7 @@ export function AppShell({
         <main
           className={
             isChat
-              ? "w-full px-3 py-3 sm:px-4 sm:py-4 lg:px-6"
+              ? "w-full p-0"
               : "mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
           }
         >
